@@ -2,7 +2,15 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0E1218">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="S99 HQ">
 <title>S99 HQ</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <meta name="claude:search" content="An internal team workspace for a marketing agency, in Arabic, modeled on Basecamp. Team members log in, start their shift, see tasks per client project, comment and mention each other, and track attendance and breaks. Dark night theme with a steel-blue accent.">
@@ -944,6 +952,17 @@ async function seedDatabase(adminId){
 /* when Ahmed turns someone on, suggest what we already know about them */
 function hintFor(un){const s=seed(),k=appId(un),u=s.users.find(x=>x.id===k||x.username===un);if(!u)return null;return{title:u.title,role:u.role,schedule:u.schedule,canPlan:!!u.canPlan,projects:s.projects.filter(p=>p.members.includes(u.id)).map(p=>p.internal?'S99 HQ':p.name)}}
 
+/* ---------- install as an app (laptop + phone) ---------- */
+let INSTALL_EVT=null,INSTALLED=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e});
+addEventListener('appinstalled',()=>{INSTALLED=true;INSTALL_EVT=null;try{render()}catch(e){}});
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
+function installHelp(){const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend'in document),android=/Android/.test(ua),safari=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(ua);
+ const step=(n,t)=>`<li style="margin:8px 0"><b>${n}.</b> ${t}</li>`;
+ if(ios)return `<ol style="list-style:none;padding:0;margin:0">${step(1,'افتح الموقع من <b>Safari</b> (لو فاتح من كروم انسخ اللينك وافتحه في Safari).')}${step(2,'دوس على زرار المشاركة (المربع اللي طالع منه سهم) تحت أو فوق.')}${step(3,'انزل واختار <b>Add to Home Screen</b> / <b>إضافة إلى الشاشة الرئيسية</b>.')}${step(4,'دوس <b>Add</b>، والأيقونة هتظهر جنب باقي التطبيقات.')}</ol>`;
+ if(android)return `<ol style="list-style:none;padding:0;margin:0">${step(1,'افتح الموقع من <b>Chrome</b>.')}${step(2,'دوس على التلات نقط فوق على اليمين.')}${step(3,'اختار <b>Install app</b> أو <b>Add to Home screen</b> / <b>تثبيت التطبيق</b>.')}${step(4,'وافق، والأيقونة هتظهر في الشاشة الرئيسية.')}</ol>`;
+ if(safari)return `<ol style="list-style:none;padding:0;margin:0">${step(1,'من قايمة <b>File</b> فوق اختار <b>Add to Dock</b>.')}${step(2,'دوس <b>Add</b>، والأيقونة هتظهر في الـ Dock.')}</ol>`;
+ return `<ol style="list-style:none;padding:0;margin:0">${step(1,'افتح الموقع من <b>Chrome</b> أو <b>Edge</b>.')}${step(2,'في آخر شريط العنوان فوق هتلاقي علامة شاشة صغيرة عليها سهم، دوس عليها.')}${step(3,'لو مش لاقيها: التلات نقط ← <b>Cast, save and share</b> ← <b>Install page as app</b> (في Edge: Apps ← Install this site as an app).')}${step(4,'دوس <b>Install</b>، والسيستم هيفتح في شباك لوحده وهتلاقي أيقونته على الديسكتوب والـ Taskbar.')}</ol>`}
 let S=emptyState();S.loading=true;
 let modal=null,loginErr='';
 
@@ -1123,7 +1142,7 @@ function topbar(u){
  if(a&&a.rec&&!a.rec.out&&onBreak(u.id))chip=`<div class="shift brk"><span>☕ ${brkName(onBreak(u.id).type)}</span><b class="num" data-brkleft>…</b></div>`;
  else if(a&&a.rec&&!a.rec.out)chip=`<div class="shift on" data-trackchip title="وقت الشغل الفعلي النهارده"><span class="dot"></span><span class="lbl">شغال فعلياً</span><b class="num" data-track>${fmtDur(activeSecs(u.id,TODAY)/60)}</b><span class="lbl">من ${fmtDur(targetSecs(u)/60)}</span></div>`;
  else if(a&&a.rec&&a.rec.out)chip=`<div class="shift">انصرفت ${fmtTime(a.rec.out)}</div>`;
- return `<header class="top"><div class="mob-brand"><span class="wm sm">S99</span></div><div class="greet"><b>${esc(u.name)} <span class="handle">@${esc(u.username)}</span></b><small>${esc(u.title)} · ${todayLong}</small></div><div class="top-actions">${chip}<button class="icon-btn" data-act="compose" aria-label="منشن حد"><span class="at">@</span></button><button class="icon-btn" data-act="hey" aria-label="التنبيهات">${IC.bell}${n?`<span class="badge num">${n}</span>`:''}</button><button class="btn ghost sm" data-act="logout">خروج</button></div></header>`;
+ return `<header class="top"><div class="mob-brand"><span class="wm sm">S99</span></div><div class="greet"><b>${esc(u.name)} <span class="handle">@${esc(u.username)}</span></b><small>${esc(u.title)} · ${todayLong}</small></div><div class="top-actions">${chip}<button class="icon-btn" data-act="compose" aria-label="منشن حد"><span class="at">@</span></button><button class="icon-btn" data-act="hey" aria-label="التنبيهات">${IC.bell}${n?`<span class="badge num">${n}</span>`:''}</button>${INSTALLED?'':`<button class="btn ghost sm" data-act="install" title="ضيف أيقونة السيستم على الجهاز">ثبّت التطبيق</button>`}<button class="btn ghost sm" data-act="logout">خروج</button></div></header>`;
 }
 
 /* ---------- shared bits ---------- */
@@ -1693,6 +1712,7 @@ function renderModal(){
  const u=me(),k=modal.kind;
  const tg=active().filter(x=>canJudge(u,x));const sel=(id)=>`<select id="${id}">${tg.map(x=>`<option value="${x.id}" ${x.id===modal.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
  const M={
+  install:()=>sheet('ثبّت S99 HQ على جهازك',installHelp()),
   ccal:()=>{const p=P(modal.id),c=planCyc(p);if(!canPlan(u,p))return'';return `<div class="scrim" data-act="close"></div><div class="sheet"><div class="cc-bar"><b>كالندر ${esc(p.name)} للعميل</b><label>المكان <input type="text" data-ccf="location" data-plk="${esc(planKey(p,c.s))}" value="${esc((getPlan(p,c.s,false)||{}).location||p.location||'')}"></label><label>يوم التصوير <input type="date" data-ccf="shoot" data-plk="${esc(planKey(p,c.s))}" value="${esc((getPlan(p,c.s,false)||{}).shoot||'')}"></label><button class="btn primary sm" data-act="ccPrint">حفظ PDF</button><button class="btn ghost sm" data-act="close">قفل</button></div>${clientCal(p,c.s)}</div>`},
   img:()=>{const r=(S.reports||[]).find(x=>x.id===modal.id);return r?sheet('سكرين شوت',`<img class="bigimg" src="${r.imgs[modal.i]}" alt="سكرين">`):''},
   strike:()=>sheet('تسجيل غلطة',`<div class="fgrid"><div><label for="k-who">على مين</label>${sel('k-who')}</div><div><label for="k-r">الغلطة</label><select id="k-r">${STRIKE_REASONS.map(r=>`<option>${r}</option>`).join('')}</select></div><div class="full"><label for="k-note">تفاصيل (هتوصلها في الرسالة)</label><textarea id="k-note" rows="3" placeholder="مثلًا: عميل Garcia استنى رد ساعتين"></textarea></div></div><p class="muted" style="font-size:13.5px">كل غلطة بتنقص ${SC.chances>0?SC.mistake:0} من السكور وفرصة من الـ ${SC.chances}. الرابعة بتخلي السكور 0 الشهر ده.</p><div class="sheet-f"><button class="btn primary" type="submit">سجّل وابعت لها</button></div>`,'strike'),
@@ -1759,6 +1779,7 @@ document.addEventListener('click',e=>{
   case'sched':{const x=T(id);if(x){x.scheduled=!x.scheduled;commit(x.scheduled?'اتعلّم متسكادول':'')}break}
   case'planOff':case'planAdd':case'planFill':case'planDel':case'planSend':case'planGo':planAct(a,id);break;
   case'month':S.month=id;commit();break;
+  case'install':if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.then(c=>{if(c.outcome==='accepted'){INSTALLED=true;render()}INSTALL_EVT=null})}else{modal={kind:'install'};render()}break;
   case'logout':modal=null;loginErr='';signOut();break;
   case'authTab':S.authTab=id;loginErr='';render();break;
   case'recheck':sb.auth.getSession().then(({data})=>{if(data.session)startSession(data.session)});break;
