@@ -1,2 +1,3 @@
-# s99-hq
-S99 HQ - internal team system (team.s99marketing.com)
+# S99 HQ
+
+السيستم الداخلي لـ S99 Marketing — team.s99marketing.com
