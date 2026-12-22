@@ -777,6 +777,9 @@ const SB_URL='https://gormwswxvshdhpnidynh.supabase.co',SB_KEY='sb_publishable_3
 const HQID='00000000-0000-4000-8000-000000000099';
 const newId=()=>(crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'s99hq-auth'}});
+/* login names can be anything; inside the system some people have fixed ids */
+const ALIAS={'ahmedsaleh':'ahmed','ahmed.saleh':'ahmed','ahmed_saleh':'ahmed','ahmed.design':'designer','ahmeddesign':'designer','ahmed.designer':'designer','ahmednaser':'naser','ahmed.naser':'naser'};
+const appId=u=>ALIAS[u]||u;
 let I2U={},U2I={},SYNCED={},READY=false,syncT=null,syncing=false,reloadT=null,AUTH=null,PENDING=null;
 const UID=u=>u?(U2I[u]||null):null, UN=id=>id?(I2U[id]||null):null;
 const HM=ts=>{if(!ts)return null;const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -800,9 +803,9 @@ async function fetchAll(){
  const out={};res.forEach((r,i)=>{if(r.error)throw new Error(names[i]+': '+r.error.message);out[names[i]]=r.data||[]});return out}
 
 function applyData(D){
- I2U={};U2I={};D.profiles.forEach(p=>{I2U[p.id]=p.username;U2I[p.username]=p.id});
+ I2U={};U2I={};D.profiles.forEach(p=>{const k=appId(p.username);I2U[p.id]=k;U2I[k]=p.id});
  const sal={};D.salaries.forEach(s=>sal[s.user_id]=Number(s.monthly));
- S.users=D.profiles.map(p=>({id:p.username,_uid:p.id,name:p.name||p.username,username:p.username,role:p.role,title:p.title||'',schedule:p.schedule||null,active:p.active,salary:sal[p.id]??null,canPlan:!!p.can_plan}));
+ S.users=D.profiles.map(p=>({id:appId(p.username),_uid:p.id,name:p.name||p.username,username:p.username,role:p.role,title:p.title||'',schedule:p.schedule||null,active:p.active,salary:sal[p.id]??null,canPlan:!!p.can_plan}));
  const mem={};D.project_members.forEach(m=>{(mem[m.project_id]=mem[m.project_id]||[]).push(UN(m.user_id))});
  S.projects=D.projects.map(p=>({id:p.id,name:p.name,desc:p.descr||'',color:p.color,members:(mem[p.id]||[]).filter(Boolean),pkg:p.pkg||0,cycle:p.cycle_day||1,location:p.location||'',logo:p.logo||null,internal:p.internal,done:0})).sort((a,b)=>(b.internal-a.internal)||a.name.localeCompare(b.name));
  const cm={};D.task_comments.slice().sort((a,b)=>a.created_at.localeCompare(b.created_at)).forEach(c=>(cm[c.task_id]=cm[c.task_id]||[]).push({id:c.id,by:UN(c.author),text:c.body,at:fmtTime(HM(c.created_at))}));
@@ -917,7 +920,7 @@ async function startSession(session){
   if(!mine.active){I2U={};S.user=null;S.loading=false;PENDING={name:mine.name||mine.username};render();return}
   PENDING=null;
   if(mine.role==='admin'&&!D.projects.length){await seedDatabase(mine.id);D=await fetchAll()}
-  applyData(D);S.user=mine.username;loadLocal();SYNCED=snap(buildRows());READY=true;S.loading=false;
+  applyData(D);S.user=appId(mine.username);loadLocal();SYNCED=snap(buildRows());READY=true;S.loading=false;
   if(!S.naser)applyNaser(NASER_SNAP.days,NASER_SNAP.at);
   render();syncNaser();subscribeLive();
  }catch(e){console.warn(e);S.loading=false;loginErr='مشكلة في الاتصال بالسيرفر. جرّب تاني.';render()}
@@ -939,7 +942,7 @@ async function seedDatabase(adminId){
  const pol=Object.assign({},s.policy,{liveFrom:TODAY});r=await sb.from('policy').update({data:pol}).eq('id',1);if(r.error)throw r.error;
 }
 /* when Ahmed turns someone on, suggest what we already know about them */
-function hintFor(un){const s=seed(),u=s.users.find(x=>x.id===un||x.username===un);if(!u)return null;return{title:u.title,role:u.role,schedule:u.schedule,canPlan:!!u.canPlan,projects:s.projects.filter(p=>p.members.includes(u.id)).map(p=>p.internal?'S99 HQ':p.name)}}
+function hintFor(un){const s=seed(),k=appId(un),u=s.users.find(x=>x.id===k||x.username===un);if(!u)return null;return{title:u.title,role:u.role,schedule:u.schedule,canPlan:!!u.canPlan,projects:s.projects.filter(p=>p.members.includes(u.id)).map(p=>p.internal?'S99 HQ':p.name)}}
 
 let S=emptyState();S.loading=true;
 let modal=null,loginErr='';
