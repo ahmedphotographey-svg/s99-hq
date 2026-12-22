@@ -532,6 +532,9 @@ label.inl{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14
 .nz-r.s99 .nz-k,.nz-r.busy .nz-k{color:var(--accent)}
 .nz-r.out .nz-k,.nz-r.closed .nz-k{color:var(--bad);font-weight:600}
 .nz-r.past{opacity:.55}
+.nz-r{flex-wrap:wrap}.nz-r .nz-a{margin-inline-start:auto;display:flex;gap:6px}.nz-b{padding:3px 10px!important;font-size:12.5px!important}
+.nz-r.done .nz-k{color:var(--ok)}.nz-r.unconf .nz-k{color:var(--warn);font-weight:600}.nz-r.moved,.nz-r.cancelled{opacity:.5}.nz-r.moved .nz-k,.nz-r.cancelled .nz-k{text-decoration:line-through;color:var(--muted)}
+.nz-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.nz-sum>div{background:var(--panel2,rgba(255,255,255,.03));border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.nz-sum b{display:block;font-size:22px}.nz-sum small{color:var(--muted);font-size:12.5px}.nz-sum p{grid-column:1/-1;margin:2px 0 0;font-size:13px;color:var(--muted)}
 
 .today-sum .ts-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:700px){.today-sum .ts-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1203,7 +1206,7 @@ function teamToday(u){
  const pending=people.filter(x=>dayAtt(x,TODAY).state==='pending').length,lateN=people.filter(x=>dayAtt(x,TODAY).state==='late').length;
  const review=S.tasks.filter(t=>t.status==='submitted'),lateT=S.tasks.filter(isLate);
  return `<div class="cols"><section class="panel"><h3>حضور النهارده <span class="cnt">${people.length-pending} من ${people.length}${lateN?` · ${lateN} متأخر`:''}</span><button class="btn ghost sm" data-act="nav" data-id="att" style="margin-inline-start:auto">التفاصيل</button></h3><div class="ttl">${rows||emptyBox('محدش عنده شغل النهارده.')}</div></section>
- <section class="panel"><h3>محتاج انتباهك</h3><div class="alerts">${review.map(t=>`<div class="alert" style="--c:var(--warn)">${av(t.assignee)}<div class="txt">مستني مراجعة: ${esc(t.title)}<small>${esc(P(t.pid).name)} · ${esc(U(t.assignee).name)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${lateT.map(t=>`<div class="alert" style="--c:var(--orange)">${av(t.assignee)}<div class="txt">متأخر: ${esc(t.title)}<small>${esc(P(t.pid).name)} · كان ${fmtDay(t.due)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${S.tasks.filter(t=>t.status==='blocked').map(t=>`<div class="alert" style="--c:var(--bad)">${av(t.assignee)}<div class="txt">متعطّل: ${esc(t.title)}<small>${esc(t.blockReason||'')}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')||''}${!review.length&&!lateT.length?emptyBox('كله ماشي.'):''}</div></section></div>`;
+ <section class="panel"><h3>محتاج انتباهك</h3><div class="alerts">${naserApi()?naserUnconfirmed().map(([d,x])=>`<div class="alert" style="--c:var(--warn)">${av('naser')}<div class="txt">تصوير ناصر يوم ${fmtDay(d)} اتعمل؟<small>${esc(x.place)} · محتاج تأكيد عشان يتحسب من الـ10</small></div><button class="btn primary sm" data-act="naserDone" data-id="${d}">✓ اتصور</button><button class="btn ghost sm" data-act="nav" data-id="desk">التفاصيل</button></div>`).join(''):''}${review.map(t=>`<div class="alert" style="--c:var(--warn)">${av(t.assignee)}<div class="txt">مستني مراجعة: ${esc(t.title)}<small>${esc(P(t.pid).name)} · ${esc(U(t.assignee).name)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${lateT.map(t=>`<div class="alert" style="--c:var(--orange)">${av(t.assignee)}<div class="txt">متأخر: ${esc(t.title)}<small>${esc(P(t.pid).name)} · كان ${fmtDay(t.due)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${S.tasks.filter(t=>t.status==='blocked').map(t=>`<div class="alert" style="--c:var(--bad)">${av(t.assignee)}<div class="txt">متعطّل: ${esc(t.title)}<small>${esc(t.blockReason||'')}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')||''}${!review.length&&!lateT.length&&!(naserApi()&&naserUnconfirmed().length)?emptyBox('كله ماشي.'):''}</div></section></div>`;
 }
 function actList(acts){return acts.length?`<div class="acts">${acts.map(a=>`<div class="act-i">${av(a.by)}<span><b>${esc(U(a.by).name)}</b> ${esc(a.text)}<small><span class="pchip" style="--pc:${P(a.pid).color}">${esc(P(a.pid).name)}</span> ${a.day===TODAY?'':fmtDay(a.day)+' · '}${esc(a.at)}</small></span></div>`).join('')}</div>`:emptyBox('لسه مفيش نشاط.')}
 
@@ -1322,35 +1325,72 @@ function parseNaser(rows,out){let y=null,m=null;
   if(mh&&MON[mh[1].toLowerCase()]){m=MON[mh[1].toLowerCase()];y=+mh[2];continue}
   const dm=String(r[1]||'').trim().match(/^(\d{1,2})\s+([A-Za-z]+)/);if(!dm||!y)continue;
   const mm=MON[dm[2].toLowerCase()]||m,d=y+'-'+pad(mm)+'-'+pad(+dm[1]);
-  const who=String(r[2]||'').trim().toLowerCase(),place=String(r[3]||'').replace(/\s+/g,' ').trim(),tag=String(r[4]||'').trim(),all=(place+' '+tag).toLowerCase();
-  if(!place&&!tag)continue;
-  if(who&&!/nas|ناصر/.test(who))continue;
-  let kind='busy';if(/كلوز|close|off|اجاز|أجاز|إجاز|اعتذار|مش فاضي/.test(all))kind='closed';else if(/برا|بره|برة/.test(tag))kind='out';else if(/^\d+$/.test(tag))kind='s99';
-  out[d]={kind,place:kind==='out'||kind==='closed'?'':place,n:kind==='s99'?+tag:null}}
+  const who=String(r[2]||'').trim(),place=String(r[3]||'').replace(/\s+/g,' ').trim(),tag=String(r[4]||'').trim(),st=String(r[6]||'').trim(),all=(place+' '+tag).toLowerCase();
+  if(!place&&!tag&&!st)continue;
+  const num=/^\d+$/.test(tag);
+  if(who&&!/nas|ناصر/i.test(who)&&!num&&!/^[↻✗]/.test(st))continue;
+  let kind='busy';
+  if(!num&&/^✗/.test(st))kind='cancelled';else if(!num&&/^↻\s*اتغ/.test(st))kind='moved';
+  else if(/كلوز|close|off|اجاز|أجاز|إجاز|اعتذار|مش فاضي/.test(all))kind='closed';else if(/برا|بره|برة/.test(tag))kind='out';else if(num)kind='s99';
+  out[d]={kind,place:kind==='out'||kind==='closed'?'':place,n:kind==='s99'?+tag:null,done:kind==='s99'&&/^✓/.test(st),st:st.replace(/^[✓✗↻]\s*/,''),who:who&&!/nas|ناصر/i.test(who)?who:''}}
  return out}
 function applyNaser(days,at){
  S.naser={days,at};
  const u=S.users.find(x=>x.id==='naser');
  if(u&&u.schedule&&u.schedule.mode==='dates'){const dates={};Object.entries(days).forEach(([d,x])=>{if(x.kind==='s99'||x.kind==='busy')(dates[d.slice(0,7)]=dates[d.slice(0,7)]||[]).push(d)});u.schedule.dates=dates}
 }
+const naserApi=()=>(S.policy&&S.policy.naserApi)||'';
+async function naserCall(body){const api=naserApi();if(!api)throw new Error('noapi');const{data}=await sb.auth.getSession();const token=data.session&&data.session.access_token;
+ const r=await fetch(api,{method:'POST',redirect:'follow',body:JSON.stringify(Object.assign({},body,{token}))});return r.json()}
+let naserBusy=false;
 async function syncNaser(){
+ if(naserBusy||!S.user)return;naserBusy=true;
  try{const out={};
-  for(const tab of NASER_TABS){const r=await fetch(`https://docs.google.com/spreadsheets/d/${NASER_SHEET}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(tab)}`);if(!r.ok)throw 0;parseNaser(parseCSV(await r.text()),out)}
-  applyNaser(out,TODAY+' '+nowHM());save();render();
- }catch(e){/* لسه مش على الدومين: بنستخدم آخر نسخة متسجلة */}
+  if(naserApi()){const j=await naserCall({action:'read'});if(!j.ok)throw new Error(j.error);Object.values(j.tabs).forEach(rows=>parseNaser(rows,out))}
+  else for(const tab of NASER_TABS){const r=await fetch(`https://docs.google.com/spreadsheets/d/${NASER_SHEET}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(tab)}`);if(!r.ok)throw 0;parseNaser(parseCSV(await r.text()),out)}
+  applyNaser(out,TODAY+' '+nowHM());S.naserLive=true;saveLocal();render();
+ }catch(e){S.naserLive=false}finally{naserBusy=false}
 }
+/* book / cancel a shoot day: goes straight into Naser's sheet */
+async function naserBook(date,place,force){
+ if(!naserApi()){toast('لسه ما ربطناش الشيت');return false}
+ try{const j=await naserCall({action:'book',date,place,force:!!force});
+  if(j.ok){toast(`اتحجز ${fmtDay(date)} لناصر في الشيت (يوم ${j.n})`);await syncNaser();return true}
+  if(j.error==='taken'){modal={kind:'nbook',date,place,taken:[j.place,j.tag].filter(Boolean).join(' · ')};render();return false}
+  toast(j.error==='forbidden'?'الحجز لأ. أحمد وفاطمة بس':j.error==='date not in sheet'?'اليوم ده مش موجود في الشيت لسه':'ما اتحجزش: '+j.error);return false
+ }catch(e){toast('مش قادر أوصل للشيت دلوقتي');return false}}
+async function naserAct(action,date,extra){
+ const ok={done:extra&&extra.undo?'رجع محجوز':'اتأكد إن تصوير '+fmtDay(date)+' اتنفّذ',cancel:'اتلغى يوم '+fmtDay(date),switch:extra&&extra.to?'اتنقل التصوير لـ'+fmtDay(extra.to):''};
+ const err={'not an S99 day':'اليوم ده مش تصوير S99','already done':'اليوم ده متأكد إنه اتصور، رجّعه الأول',taken:'اليوم الجديد فيه حاجة في الشيت','other year':'اختار يوم في نفس السنة',forbidden:'ده لأ. أحمد وفاطمة بس','date not in sheet':'اليوم ده مش موجود في الشيت'};
+ try{const j=await naserCall(Object.assign({action,date},extra||{}));
+  if(j.ok){toast(ok[action]);log((action==='done'?(extra&&extra.undo?'رجّع':'أكّد'):action==='cancel'?'لغى':'غيّر')+' تصوير ناصر يوم '+fmtDay(date)+(action==='switch'?' لـ'+fmtDay(extra.to):''),HQID);save();await syncNaser()}
+  else toast(err[j.error]||('ما حصلش: '+j.error))}catch(e){toast('مش قادر أوصل للشيت دلوقتي')}}
 const naserDay=d=>(S.naser&&S.naser.days[d])||null;
 const naserBlocked=d=>{const x=naserDay(d);return!!x&&(x.kind==='out'||x.kind==='closed')};
-const NK={s99:'تصوير S99',busy:'محجوز',out:'مش متاح · شغل برّه',closed:'كلوز'};
+const NK={s99:'تصوير S99',busy:'محجوز',out:'مش متاح · شغل برّه',closed:'كلوز',moved:'اتغيّر',cancelled:'اتلغى'};
+/* the 10 S99 days go by Naser's own count (1..10, then starts again) */
+function naserCycle(){if(!S.naser)return null;
+ const ds=Object.entries(S.naser.days).filter(([,x])=>x.kind==='s99').sort((a,b)=>a[0].localeCompare(b[0]));if(!ds.length)return null;
+ const cyc=[];ds.forEach(([d,x])=>{if(x.n===1||!cyc.length)cyc.push([]);cyc[cyc.length-1].push([d,x])});
+ let c=cyc.filter(c=>c[0][0]<=TODAY).pop()||cyc[0];
+ const i=cyc.indexOf(c);if(c.length>=10&&c.every(([d,x])=>x.done||d<TODAY)&&cyc[i+1])c=cyc[i+1];
+ const done=c.filter(([,x])=>x.done).length,booked=c.filter(([,x])=>!x.done).length,unconf=c.filter(([d,x])=>!x.done&&d<TODAY);
+ return{days:c,from:c[0][0],to:c[c.length-1][0],done,booked,left:Math.max(0,10-done-booked),unconf}}
+const naserUnconfirmed=()=>S.naser?Object.entries(S.naser.days).filter(([d,x])=>x.kind==='s99'&&!x.done&&d<TODAY&&d>=ymd(new Date(T0.getFullYear(),T0.getMonth()-1,1))).sort((a,b)=>a[0].localeCompare(b[0])):[];
 function naserPanel(u){
  if(!S.naser||!(seesAll(u)||u.id==='naser'))return'';
- const months=[THIS_M,(()=>{const d=new Date(T0.getFullYear(),T0.getMonth()+1,1);return ymd(d).slice(0,7)})()];
- const blocks=months.map(ym=>{
-  const ds=Object.entries(S.naser.days).filter(([d])=>d.startsWith(ym)).sort((a,b)=>a[0].localeCompare(b[0]));
-  const used=ds.filter(([,x])=>x.kind==='s99'||x.kind==='busy').length;
-  const rows=ds.map(([d,x])=>`<div class="nz-r ${x.kind}${d<TODAY?' past':''}"><span class="nz-d">${fmtDay(d)}</span><span class="nz-k">${NK[x.kind]}${x.place?` · ${esc(x.place)}`:''}${x.n?` <small class="num">(يوم ${x.n})</small>`:''}</span></div>`).join('');
-  return `<div class="nz-m"><div class="nz-h"><b>${monthName(ym)}</b><span class="num">${used} من 10 أيام S99</span></div>${rows||'<div class="muted" style="font-size:13.5px;padding:6px 0">ناصر لسه ما كتبش حاجة في الشهر ده.</div>'}</div>`}).join('');
- return `<section class="panel nz"><h3>${av('naser')} جدول ناصر <span class="cnt">من شيت S99 Nasser · آخر تحديث ${esc(S.naser.at)}</span><a class="btn ghost sm" style="margin-inline-start:auto;text-decoration:none" href="https://docs.google.com/spreadsheets/d/${NASER_SHEET}/edit" target="_blank" rel="noopener">افتح الشيت</a></h3><div class="nz-g">${blocks}</div><p class="muted" style="margin:8px 0 0;font-size:13px">أي يوم ناصر يكتب قدامه "كلوز" أو "برا الشركه" بيبان هنا إنه مش متاح، والسيستم بيحذّر لو حد نزّل له تصوير فيه.</p></section>`;
+ const can=isBoss(u)&&naserApi(),c=naserCycle();
+ const row=(d,x)=>{const past=d<TODAY;let k=NK[x.kind],cls=x.kind;
+  if(x.kind==='s99'){cls+=x.done?' done':past?' unconf':'';k=x.done?'✓ اتصور':past?'محتاج تأكيد':'محجوز'}
+  const btns=!can||x.kind!=='s99'?'':x.done?`<button class="btn ghost sm nz-b" data-act="naserUndo" data-id="${d}" title="رجّعه محجوز">رجوع</button>`
+   :`<button class="btn primary sm nz-b" data-act="naserDone" data-id="${d}">✓ اتصور</button><button class="btn ghost sm nz-b" data-act="naserSwitchOpen" data-id="${d}">غيّر اليوم</button><button class="btn ghost sm nz-b" data-act="naserCancel" data-id="${d}">إلغاء</button>`;
+  return `<div class="nz-r ${cls}${past&&x.kind!=='s99'?' past':''}"><span class="nz-d">${fmtDay(d)}</span><span class="nz-k">${k}${x.place?` · ${esc(x.place)}`:''}${x.who?` <small>(${esc(x.who)})</small>`:''}${x.n?` <small class="num">يوم ${x.n}</small>`:''}${x.st&&x.kind!=='s99'?`<small class="muted"> ${esc(x.st)}</small>`:x.done&&x.st?`<small class="muted"> ${esc(x.st.replace(/^تم\s*·?\s*/,''))}</small>`:''}</span><span class="nz-a">${btns}</span></div>`};
+ const head=c?`<div class="nz-sum"><div><b class="num">${c.done}</b><small>اتصوّر</small></div><div><b class="num">${c.booked}</b><small>محجوز</small></div><div><b class="num">${c.left}</b><small>فاضل</small></div><p>الـ10 أيام الحالية: من ${fmtDay(c.from)}${c.unconf.length?` · <span style="color:var(--warn)">${c.unconf.length} يوم عدّى ومحتاج تأكيد</span>`:''}</p></div>`:'';
+ const from=ymd(new Date(T0.getFullYear(),T0.getMonth()-1,1)),list=Object.entries(S.naser.days).filter(([d,x])=>d>=(c?c.from:from)||(x.kind==='s99'&&!x.done&&d>=from)).sort((a,b)=>a[0].localeCompare(b[0]));
+ return `<section class="panel nz"><h3>${av('naser')} جدول ناصر <span class="cnt">${S.naserLive?'متوصل بالشيت':'آخر نسخة'} · ${esc(S.naser.at)}</span><span style="margin-inline-start:auto;display:flex;gap:6px"><a class="btn ghost sm" style="text-decoration:none" href="https://docs.google.com/spreadsheets/d/${NASER_SHEET}/edit" target="_blank" rel="noopener">الشيت</a>${can?`<button class="btn primary sm" data-act="naserBookOpen">+ احجز يوم</button>`:''}</span></h3>
+ ${isAdmin(u)&&!naserApi()?`<form class="row" data-form="napi" style="gap:8px;margin:0 0 12px;flex-wrap:wrap"><input id="napi" dir="ltr" placeholder="الصق هنا رابط الربط (https://script.google.com/...)" style="flex:1;min-width:220px"><button class="btn primary sm" type="submit">اربط الشيت</button></form>`:''}
+ ${head}<div class="nz-list">${list.map(([d,x])=>row(d,x)).join('')||'<div class="muted" style="font-size:13.5px;padding:6px 0">مفيش أيام مكتوبة لسه.</div>'}</div>
+ <p class="muted" style="margin:10px 0 0;font-size:13px">اليوم بيتحسب من الـ10 أول ما يتحجز. لو اتغيّر أو اتلغى بيرجع يفضى، ولما التصوير يتم دوس "✓ اتصور" فيتكتب في الشيت إنه اتنفّذ. أي يوم ناصر يكتب فيه "كلوز" أو "برا الشركه" بيبان هنا إنه مش متاح.</p></section>`;
 }
 
 /* ---------- Yumna's desk: publishing + moderators ---------- */
@@ -1712,6 +1752,8 @@ function renderModal(){
  const u=me(),k=modal.kind;
  const tg=active().filter(x=>canJudge(u,x));const sel=(id)=>`<select id="${id}">${tg.map(x=>`<option value="${x.id}" ${x.id===modal.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
  const M={
+  nswitch:()=>{const x=naserDay(modal.id)||{};return sheet('غيّر يوم التصوير',`<p style="margin:0 0 10px">${esc(x.place||'')} · كان ${fmtDay(modal.id)}</p><label for="ns-d">اليوم الجديد</label><input id="ns-d" type="date" min="${TODAY}"><p class="muted" style="font-size:13px;margin:10px 0 0">اليوم القديم بيتكتب في الشيت "اتغيّر" وما بيتحسبش، والجديد ياخد مكانه في الـ10.</p>`,`<button class="btn primary" data-act="naserSwitchGo">غيّر</button>`)},
+  nbook:()=>{const ps=S.projects.filter(p=>!p.internal);return sheet('احجز يوم تصوير لناصر',`<div class="fgrid"><div><label for="nb-d">اليوم</label><input id="nb-d" type="date" value="${modal.date||TMRW}" min="${TODAY}"></div><div><label for="nb-p">فين / لمين</label><input id="nb-p" list="nb-l" value="${esc(modal.place||'')}" placeholder="اسم العميل"><datalist id="nb-l">${ps.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist></div></div>${modal.taken?`<p class="chip warn" style="margin:12px 0 0;display:block">اليوم ده مكتوب فيه في الشيت: ${esc(modal.taken)}</p>`:''}<p class="muted" style="font-size:13px;margin:10px 0 0">هيتكتب في شيت ناصر على طول، ويتحسب يوم S99 من الـ10.</p>`,`<button class="btn primary" data-act="naserBookGo">${modal.taken?'احجز برضه واكتب فوقه':'احجز'}</button>`)},
   install:()=>sheet('ثبّت S99 HQ على جهازك',installHelp()),
   ccal:()=>{const p=P(modal.id),c=planCyc(p);if(!canPlan(u,p))return'';return `<div class="scrim" data-act="close"></div><div class="sheet"><div class="cc-bar"><b>كالندر ${esc(p.name)} للعميل</b><label>المكان <input type="text" data-ccf="location" data-plk="${esc(planKey(p,c.s))}" value="${esc((getPlan(p,c.s,false)||{}).location||p.location||'')}"></label><label>يوم التصوير <input type="date" data-ccf="shoot" data-plk="${esc(planKey(p,c.s))}" value="${esc((getPlan(p,c.s,false)||{}).shoot||'')}"></label><button class="btn primary sm" data-act="ccPrint">حفظ PDF</button><button class="btn ghost sm" data-act="close">قفل</button></div>${clientCal(p,c.s)}</div>`},
   img:()=>{const r=(S.reports||[]).find(x=>x.id===modal.id);return r?sheet('سكرين شوت',`<img class="bigimg" src="${r.imgs[modal.i]}" alt="سكرين">`):''},
@@ -1779,6 +1821,13 @@ document.addEventListener('click',e=>{
   case'sched':{const x=T(id);if(x){x.scheduled=!x.scheduled;commit(x.scheduled?'اتعلّم متسكادول':'')}break}
   case'planOff':case'planAdd':case'planFill':case'planDel':case'planSend':case'planGo':planAct(a,id);break;
   case'month':S.month=id;commit();break;
+  case'naserBookOpen':modal={kind:'nbook'};render();break;
+  case'naserBookGo':{const d=val('nb-d'),p=val('nb-p').trim();if(!d||!p){toast('اختار اليوم والمكان');break}const f=!!modal.taken&&modal.date===d;modal=null;render();naserBook(d,p,f);break}
+  case'naserCancel':if(confirm('إلغاء تصوير يوم '+fmtDay(id)+'؟ هيتشال من الـ10 ويتكتب في الشيت إنه اتلغى.'))naserAct('cancel',id);break;
+  case'naserDone':naserAct('done',id);break;
+  case'naserUndo':naserAct('done',id,{undo:true});break;
+  case'naserSwitchOpen':modal={kind:'nswitch',id};render();break;
+  case'naserSwitchGo':{const to=val('ns-d');if(!to){toast('اختار اليوم الجديد');break}const fr=modal.id;modal=null;render();naserAct('switch',fr,{to});break}
   case'install':if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.then(c=>{if(c.outcome==='accepted'){INSTALLED=true;render()}INSTALL_EVT=null})}else{modal={kind:'install'};render()}break;
   case'logout':modal=null;loginErr='';signOut();break;
   case'authTab':S.authTab=id;loginErr='';render();break;
@@ -1860,7 +1909,8 @@ document.addEventListener('submit',e=>{
    if(pw.length<8){loginErr='كلمة السر 8 حروف على الأقل.';render();return}
    loginErr='';S.loading=true;render();
    signUp(nm,un,pw).then(ses=>{if(ses)startSession(ses);else{S.loading=false;loginErr='اتعمل الحساب. ادخل بيه دلوقتي.';S.authTab='in';render()}}).catch(e=>{S.loading=false;loginErr=/registered|exists/i.test(e.message)?'اسم المستخدم ده موجود قبل كده.':'ما اتعملش الحساب: '+e.message;render()});break}
-  case'newtask':{if(val('n-who')==='naser'&&naserBlocked(val('n-date'))&&modal.naserOk!==val('n-date')){modal.naserOk=val('n-date');toast('ناصر مش متاح يوم '+fmtDay(val('n-date'))+' حسب الشيت بتاعه. لو متأكد دوس حفظ تاني');return}const title=val('n-title'),pid=val('n-pid'),type=val('n-type');const t={id:newId(),pid,list:val('n-list'),title,type,kind:CONTENT_TYPES.includes(type)?'content':'todo',assignee:val('n-who'),reviewer:val('n-rev'),due:val('n-date'),time:val('n-time'),priority:val('n-pri'),brief:val('n-brief'),refs:[],link:'',postLink:'',revisions:0,comments:[],status:'new'};S.tasks.push(t);const p=P(pid);if(!p.members.includes(t.assignee)&&!seesAll(U(t.assignee)))p.members.push(t.assignee);log(`نزّل "${title}" على ${U(t.assignee).name}`,pid);notify(t.assignee,`نزّل عليك "${title}" · ${fmtDay(t.due)} ${fmtTime(t.time)}`,{t:'task',id:t.id});notify(mentionsIn(t.brief).filter(x=>x!==t.assignee),`منشنك في بريف "${title}"`,{t:'task',id:t.id});done(`نزل لـ${U(t.assignee).name} ووصله تنبيه`);break}
+  case'napi':{const v=val('napi').trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){toast('ده مش رابط Apps Script');return}S.policy.naserApi=v;commit('اتربط الشيت');setTimeout(syncNaser,800);break}
+  case'newtask':{if(val('n-who')==='naser'&&naserBlocked(val('n-date'))&&modal.naserOk!==val('n-date')){modal.naserOk=val('n-date');toast('ناصر مش متاح يوم '+fmtDay(val('n-date'))+' حسب الشيت بتاعه. لو متأكد دوس حفظ تاني');return}const title=val('n-title'),pid=val('n-pid'),type=val('n-type');const t={id:newId(),pid,list:val('n-list'),title,type,kind:CONTENT_TYPES.includes(type)?'content':'todo',assignee:val('n-who'),reviewer:val('n-rev'),due:val('n-date'),time:val('n-time'),priority:val('n-pri'),brief:val('n-brief'),refs:[],link:'',postLink:'',revisions:0,comments:[],status:'new'};S.tasks.push(t);const p=P(pid);if(!p.members.includes(t.assignee)&&!seesAll(U(t.assignee)))p.members.push(t.assignee);log(`نزّل "${title}" على ${U(t.assignee).name}`,pid);notify(t.assignee,`نزّل عليك "${title}" · ${fmtDay(t.due)} ${fmtTime(t.time)}`,{t:'task',id:t.id});notify(mentionsIn(t.brief).filter(x=>x!==t.assignee),`منشنك في بريف "${title}"`,{t:'task',id:t.id});done(`نزل لـ${U(t.assignee).name} ووصله تنبيه`);if(t.assignee==='naser'&&naserApi()&&isBoss(me())&&!naserDay(t.due))naserBook(t.due,P(pid).name);break}
   case'edittask':{if(val('n-who')==='naser'&&naserBlocked(val('n-date'))&&modal.naserOk!==val('n-date')){modal.naserOk=val('n-date');toast('ناصر مش متاح يوم '+fmtDay(val('n-date'))+' حسب الشيت بتاعه. لو متأكد دوس حفظ تاني');return}const t=T(modal.id);const old=t.assignee;const type=val('n-type');Object.assign(t,{pid:val('n-pid'),list:val('n-list'),title:val('n-title'),type,kind:CONTENT_TYPES.includes(type)?'content':'todo',assignee:val('n-who'),reviewer:val('n-rev'),due:val('n-date'),time:val('n-time'),priority:val('n-pri'),brief:val('n-brief')});notify(t.assignee,old===t.assignee?`عدّل "${t.title}"`:`حوّل عليك "${t.title}"`,{t:'task',id:t.id});modal={kind:'task',id:t.id};commit('اتحفظ');break}
   case'newmsg':{const m={id:newId(),pid:S.pid,cat:val('g-cat'),by:S.user,title:val('g-title'),body:val('g-body'),at:fmtTime(nowHM()),day:TODAY,comments:[]};S.messages.unshift(m);const ms=mentionsIn(m.body);notify(ms,`منشنك في "${m.title}"`,{t:'msg',id:m.id});if(m.cat==='announce')notify(P(S.pid).members.filter(x=>!ms.includes(x)),`إعلان جديد: ${m.title}`,{t:'msg',id:m.id});log(`نزّل ${MSG_CATS[m.cat]} "${m.title}"`,S.pid);done('اتنشرت');break}
   case'chat':{const txt=val('chat-text');if(!txt)return;S.chats.push({pid:S.pid,by:S.user,text:txt,at:fmtTime(nowHM())});const ms=mentionsIn(txt);notify(ms,`منشنك في شات ${P(S.pid).name}: ${stripMentions(txt)}`,{t:'chat',id:S.pid});commit();document.getElementById('chat-text')&&document.getElementById('chat-text').focus();break}
