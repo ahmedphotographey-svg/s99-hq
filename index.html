@@ -791,7 +791,7 @@ const HQID='00000000-0000-4000-8000-000000000099';
 const newId=()=>(crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'s99hq-auth'}});
 /* login names can be anything; inside the system some people have fixed ids */
-const ALIAS={'ahmedsaleh':'ahmed','ahmed.saleh':'ahmed','ahmed_saleh':'ahmed','ahmed.design':'designer','ahmeddesign':'designer','ahmed.designer':'designer','ahmednaser':'naser','ahmed.naser':'naser'};
+const ALIAS={'ahmedsaleh':'ahmed','ahmed.saleh':'ahmed','ahmed_saleh':'ahmed','ahmed.design':'designer','ahmeddesign':'designer','ahmed.designer':'designer','ahmednaser':'naser','ahmed.naser':'naser','youmna':'yumna','yomna':'yumna','yomna.elsayed':'yumna','youmna.elsayed':'yumna','fatima':'fatma','fatmaa':'fatma','sarah':'sara','nasser':'naser','menna':'mona','mena':'mona','rawda':'rowda','donya':'donia','dunia':'donia','amera':'amira','ameera':'amira','iman':'eman','eman.s99':'eman'};
 const appId=u=>ALIAS[u]||u;
 let I2U={},U2I={},SYNCED={},READY=false,syncT=null,syncing=false,reloadT=null,AUTH=null,PENDING=null;
 const UID=u=>u?(U2I[u]||null):null, UN=id=>id?(I2U[id]||null):null;
