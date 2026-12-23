@@ -532,6 +532,8 @@ label.inl{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14
 .nz-r.s99 .nz-k,.nz-r.busy .nz-k{color:var(--accent)}
 .nz-r.out .nz-k,.nz-r.closed .nz-k{color:var(--bad);font-weight:600}
 .nz-r.past{opacity:.55}
+.err.okmsg{color:var(--ok)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:13.5px;cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:3px}.login-form .linkbtn{align-self:center}
 .nz-r{flex-wrap:wrap}.nz-r .nz-a{margin-inline-start:auto;display:flex;gap:6px}.nz-b{padding:3px 10px!important;font-size:12.5px!important}
 .nz-r.done .nz-k{color:var(--ok)}.nz-r.unconf .nz-k{color:var(--warn);font-weight:600}.nz-r.moved,.nz-r.cancelled{opacity:.5}.nz-r.moved .nz-k,.nz-r.cancelled .nz-k{text-decoration:line-through;color:var(--muted)}
 .nz-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.nz-sum>div{background:var(--panel2,rgba(255,255,255,.03));border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.nz-sum b{display:block;font-size:22px}.nz-sum small{color:var(--muted);font-size:12.5px}.nz-sum p{grid-column:1/-1;margin:2px 0 0;font-size:13px;color:var(--muted)}
@@ -807,7 +809,7 @@ function save(){saveLocal();if(READY){clearTimeout(syncT);syncT=setTimeout(sync,
 /* ---------- read everything this person may see ---------- */
 async function fetchAll(){
  const q=(t,f)=>{let x=sb.from(t).select('*');return f?f(x):x};
- const names=['profiles','salaries','projects','project_members','tasks','task_comments','notifications','messages','message_comments','chats','events','docs','pings','activity_log','policy','attendance','breaks','plans','plan_items','strikes','manual_deductions','directs','leads','reports','report_comments'];
+ const names=['profiles','salaries','projects','project_members','tasks','task_comments','notifications','messages','message_comments','chats','events','docs','pings','activity_log','policy','attendance','breaks','plans','plan_items','strikes','manual_deductions','directs','leads','reports','report_comments','password_resets','phones'];
  const since=ymd(new Date(T0.getFullYear(),T0.getMonth()-2,1));
  const reqs={tasks:x=>x.order('due_date',{ascending:false}).limit(1000),notifications:x=>x.order('created_at',{ascending:false}).limit(300),activity_log:x=>x.order('id',{ascending:false}).limit(300),chats:x=>x.order('created_at',{ascending:false}).limit(1000),pings:x=>x.order('created_at',{ascending:false}).limit(1000),attendance:x=>x.gte('day',since),breaks:x=>x.gte('day',since),leads:x=>x.order('day',{ascending:false}).limit(1000)};
  const res=await Promise.all(names.map(n=>q(n,reqs[n])));
@@ -842,6 +844,8 @@ function applyData(D){
  const rc={};D.report_comments.slice().sort((a,b)=>a.created_at.localeCompare(b.created_at)).forEach(c=>(rc[c.report_id]=rc[c.report_id]||[]).push({id:c.id,by:UN(c.author),text:c.body,at:fmtTime(HM(c.created_at))}));
  S.reports=D.reports.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(r=>({id:r.id,by:UN(r.by_user),pid:r.project_id,type:r.type,text:r.body,imgs:r.images||[],day:DAYOF(r.created_at),at:fmtTime(HM(r.created_at)),status:r.status,doneBy:UN(r.done_by),comments:rc[r.id]||[]}));
  S.problems=[];
+ S.resets=(D.password_resets||[]).filter(r=>(r.status==='pending'||r.status==='sent')&&Date.now()-Date.parse(r.created_at)<864e5).map(r=>({id:r.id,uid:UN(r.user_id),phone:r.phone,status:r.status,at:fmtTime(HM(r.created_at)),day:DAYOF(r.created_at),exp:r.expires_at}));
+ S.phones={};(D.phones||[]).forEach(p=>{const k=UN(p.user_id);if(k)S.phones[k]=p.phone});
 }
 
 /* ---------- turn the app state back into rows ---------- */
@@ -937,9 +941,9 @@ async function startSession(session){
  }catch(e){console.warn(e);S.loading=false;loginErr='مشكلة في الاتصال بالسيرفر. جرّب تاني.';render()}
 }
 let LIVE=null;
-function subscribeLive(){if(LIVE)return;LIVE=sb.channel('hq');['notifications','chats','pings','tasks','attendance','breaks','directs','reports','leads','strikes','plan_items'].forEach(t=>LIVE.on('postgres_changes',{event:'*',schema:'public',table:t},scheduleReload));LIVE.subscribe();setInterval(()=>{if(document.visibilityState==='visible')scheduleReload()},60000)}
+function subscribeLive(){if(LIVE)return;LIVE=sb.channel('hq');['notifications','chats','pings','tasks','attendance','breaks','directs','reports','leads','strikes','plan_items','password_resets'].forEach(t=>LIVE.on('postgres_changes',{event:'*',schema:'public',table:t},scheduleReload));LIVE.subscribe();setInterval(()=>{if(document.visibilityState==='visible')scheduleReload()},60000)}
 async function signIn(un,pw){const{data,error}=await sb.auth.signInWithPassword({email:un.toLowerCase().trim()+'@'+EMAIL_DOM,password:pw});if(error)throw error;return data.session}
-async function signUp(name,un,pw){const{data,error}=await sb.auth.signUp({email:un.toLowerCase().trim()+'@'+EMAIL_DOM,password:pw,options:{data:{name}}});if(error)throw error;return data.session}
+async function signUp(name,un,pw,phone){const{data,error}=await sb.auth.signUp({email:un.toLowerCase().trim()+'@'+EMAIL_DOM,password:pw,options:{data:{name,phone}}});if(error)throw error;return data.session}
 async function signOut(){try{if(LIVE){sb.removeChannel(LIVE);LIVE=null}await sb.auth.signOut()}catch(e){}READY=false;S=emptyState();PENDING=null;render()}
 
 /* first admin login: put the agency's clients in */
@@ -1105,17 +1109,33 @@ const ART=`<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice"><def
 function loginView(){
  const tab=S.authTab||'in';
  const card=S.loading?`<p class="hint" style="margin-top:30px">بيحمّل…</p>`:PENDING?(PENDING.name?`<h1>أهلاً ${esc(PENDING.name)}</h1><p class="hint">حسابك اتعمل. مستني أ. أحمد يفعّله ويحدد شغلك، وبعدها هتدخل على طول.</p><div class="row" style="gap:8px;margin-top:14px"><button class="btn primary" data-act="recheck">جرّب تاني</button><button class="btn ghost" data-act="logout">خروج</button></div>`:`<p class="hint">${esc(PENDING.msg)}</p><button class="btn ghost" data-act="logout">خروج</button>`)
- :`<div class="seg auth-seg"><button class="${tab==='in'?'on':''}" data-act="authTab" data-id="in">دخول</button><button class="${tab==='up'?'on':''}" data-act="authTab" data-id="up">حساب جديد</button></div>
+ :`<div class="seg auth-seg"><button class="${tab!=='up'?'on':''}" data-act="authTab" data-id="in">دخول</button><button class="${tab==='up'?'on':''}" data-act="authTab" data-id="up">حساب جديد</button></div>
   ${tab==='in'?`<form class="login-form" data-form="login">
    <div><label for="lu">اسم المستخدم</label><input id="lu" type="text" autocomplete="username" dir="ltr" required autocapitalize="none"></div>
    <div><label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password" dir="ltr" required></div>
-   <div class="err" role="alert">${esc(loginErr)}</div>
+   <div class="err${S.loginOk?' okmsg':''}" role="alert">${esc(loginErr)}</div>
    <button class="btn primary big" type="submit">دخول</button>
+   <button type="button" class="linkbtn" data-act="authTab" data-id="forgot">نسيت كلمة السر؟</button>
+  </form>`:tab==='forgot'?`<form class="login-form" data-form="forgot">
+   <p class="hint" style="margin:0">اكتب اسم المستخدم ورقم موبايلك. الطلب هيروح لأ. أحمد أو فاطمة، ويبعتولك كود على واتساب.</p>
+   <div><label for="fg-user">اسم المستخدم</label><input id="fg-user" type="text" dir="ltr" required autocapitalize="none"></div>
+   <div><label for="fg-ph">رقم الموبايل</label><input id="fg-ph" type="tel" dir="ltr" required placeholder="01xxxxxxxxx"></div>
+   <div class="err${S.loginOk?' okmsg':''}" role="alert">${esc(loginErr)}</div>
+   <button class="btn primary big" type="submit">ابعت الطلب</button>
+   <button type="button" class="linkbtn" data-act="authTab" data-id="code">وصلني الكود</button>
+  </form>`:tab==='code'?`<form class="login-form" data-form="resetpw">
+   <div><label for="rc-user">اسم المستخدم</label><input id="rc-user" type="text" dir="ltr" required autocapitalize="none" value="${esc(S.fgUser||'')}"></div>
+   <div><label for="rc-code">الكود اللي وصلك على واتساب</label><input id="rc-code" type="text" inputmode="numeric" dir="ltr" required maxlength="6" autocomplete="one-time-code"></div>
+   <div><label for="rc-pw">كلمة السر الجديدة (8 حروف أو أكتر)</label><input id="rc-pw" type="password" dir="ltr" required autocomplete="new-password"></div>
+   <div class="err${S.loginOk?' okmsg':''}" role="alert">${esc(loginErr)}</div>
+   <button class="btn primary big" type="submit">غيّر كلمة السر</button>
+   <button type="button" class="linkbtn" data-act="authTab" data-id="in">رجوع للدخول</button>
   </form>`:`<form class="login-form" data-form="signup">
    <div><label for="su-name">اسمك</label><input id="su-name" type="text" required placeholder="مثلًا: منة محمد"></div>
    <div><label for="su-user">اسم المستخدم (إنجليزي)</label><input id="su-user" type="text" dir="ltr" required autocapitalize="none" placeholder="mona"></div>
+   <div><label for="su-ph">رقم الموبايل (واتساب)</label><input id="su-ph" type="tel" dir="ltr" required placeholder="01xxxxxxxxx" autocomplete="tel"></div>
    <div><label for="su-pw">كلمة السر (8 حروف أو أكتر)</label><input id="su-pw" type="password" autocomplete="new-password" dir="ltr" required></div>
-   <div class="err" role="alert">${esc(loginErr)}</div>
+   <div class="err${S.loginOk?' okmsg':''}" role="alert">${esc(loginErr)}</div>
    <button class="btn primary big" type="submit">اعمل الحساب</button>
    <p class="hint" style="margin:8px 0 0">بعد ما تعمل الحساب، أ. أحمد بيفعّله ويحدد شغلك.</p>
   </form>`}`;
@@ -1206,7 +1226,7 @@ function teamToday(u){
  const pending=people.filter(x=>dayAtt(x,TODAY).state==='pending').length,lateN=people.filter(x=>dayAtt(x,TODAY).state==='late').length;
  const review=S.tasks.filter(t=>t.status==='submitted'),lateT=S.tasks.filter(isLate);
  return `<div class="cols"><section class="panel"><h3>حضور النهارده <span class="cnt">${people.length-pending} من ${people.length}${lateN?` · ${lateN} متأخر`:''}</span><button class="btn ghost sm" data-act="nav" data-id="att" style="margin-inline-start:auto">التفاصيل</button></h3><div class="ttl">${rows||emptyBox('محدش عنده شغل النهارده.')}</div></section>
- <section class="panel"><h3>محتاج انتباهك</h3><div class="alerts">${naserApi()?naserUnconfirmed().map(([d,x])=>`<div class="alert" style="--c:var(--warn)">${av('naser')}<div class="txt">تصوير ناصر يوم ${fmtDay(d)} اتعمل؟<small>${esc(x.place)} · محتاج تأكيد عشان يتحسب من الـ10</small></div><button class="btn primary sm" data-act="naserDone" data-id="${d}">✓ اتصور</button><button class="btn ghost sm" data-act="nav" data-id="desk">التفاصيل</button></div>`).join(''):''}${review.map(t=>`<div class="alert" style="--c:var(--warn)">${av(t.assignee)}<div class="txt">مستني مراجعة: ${esc(t.title)}<small>${esc(P(t.pid).name)} · ${esc(U(t.assignee).name)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${lateT.map(t=>`<div class="alert" style="--c:var(--orange)">${av(t.assignee)}<div class="txt">متأخر: ${esc(t.title)}<small>${esc(P(t.pid).name)} · كان ${fmtDay(t.due)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${S.tasks.filter(t=>t.status==='blocked').map(t=>`<div class="alert" style="--c:var(--bad)">${av(t.assignee)}<div class="txt">متعطّل: ${esc(t.title)}<small>${esc(t.blockReason||'')}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')||''}${!review.length&&!lateT.length&&!(naserApi()&&naserUnconfirmed().length)?emptyBox('كله ماشي.'):''}</div></section></div>`;
+ <section class="panel"><h3>محتاج انتباهك</h3><div class="alerts">${resetsBox(u)}${naserApi()?naserUnconfirmed().map(([d,x])=>`<div class="alert" style="--c:var(--warn)">${av('naser')}<div class="txt">تصوير ناصر يوم ${fmtDay(d)} اتعمل؟<small>${esc(x.place)} · محتاج تأكيد عشان يتحسب من الـ10</small></div><button class="btn primary sm" data-act="naserDone" data-id="${d}">✓ اتصور</button><button class="btn ghost sm" data-act="nav" data-id="desk">التفاصيل</button></div>`).join(''):''}${review.map(t=>`<div class="alert" style="--c:var(--warn)">${av(t.assignee)}<div class="txt">مستني مراجعة: ${esc(t.title)}<small>${esc(P(t.pid).name)} · ${esc(U(t.assignee).name)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${lateT.map(t=>`<div class="alert" style="--c:var(--orange)">${av(t.assignee)}<div class="txt">متأخر: ${esc(t.title)}<small>${esc(P(t.pid).name)} · كان ${fmtDay(t.due)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${S.tasks.filter(t=>t.status==='blocked').map(t=>`<div class="alert" style="--c:var(--bad)">${av(t.assignee)}<div class="txt">متعطّل: ${esc(t.title)}<small>${esc(t.blockReason||'')}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')||''}${!review.length&&!lateT.length&&!(naserApi()&&naserUnconfirmed().length)&&!resetsBox(u)?emptyBox('كله ماشي.'):''}</div></section></div>`;
 }
 function actList(acts){return acts.length?`<div class="acts">${acts.map(a=>`<div class="act-i">${av(a.by)}<span><b>${esc(U(a.by).name)}</b> ${esc(a.text)}<small><span class="pchip" style="--pc:${P(a.pid).color}">${esc(P(a.pid).name)}</span> ${a.day===TODAY?'':fmtDay(a.day)+' · '}${esc(a.at)}</small></span></div>`).join('')}</div>`:emptyBox('لسه مفيش نشاط.')}
 
@@ -1339,6 +1359,15 @@ function applyNaser(days,at){
  const u=S.users.find(x=>x.id==='naser');
  if(u&&u.schedule&&u.schedule.mode==='dates'){const dates={};Object.entries(days).forEach(([d,x])=>{if(x.kind==='s99'||x.kind==='busy')(dates[d.slice(0,7)]=dates[d.slice(0,7)]||[]).push(d)});u.schedule.dates=dates}
 }
+function resetsBox(u){if(!isBoss(u)||!(S.resets||[]).length)return'';
+ return (S.resets||[]).filter(r=>r.uid&&(U(r.uid).role!=='admin'||isAdmin(u))).map(r=>`<div class="alert" style="--c:var(--accent)">${av(r.uid)}<div class="txt">${esc(U(r.uid).name)} نسي كلمة السر<small dir="ltr" style="unicode-bidi:plaintext">+${esc(r.phone)}</small><small>${r.status==='sent'?'الكود اتبعت · لو موصلش ابعته تاني':'مستني الكود'}</small></div><button class="btn primary sm" data-act="sendReset" data-id="${r.id}">${r.status==='sent'?'ابعت تاني':'ابعت الكود واتساب'}</button></div>`).join('')}
+async function sendReset(id){const r=(S.resets||[]).find(x=>x.id===id);const w=window.open('about:blank','_blank');
+ const{data,error}=await sb.rpc('issue_reset_code',{p_id:id});
+ if(error){if(w)w.close();toast(/only the admin/.test(error.message)?'ده حساب أ. أحمد، هو بس اللي يغيّره':'ما اتعملش الكود، جرّب تاني');return}
+ const txt=`أهلاً ${data.name}، ده كود تغيير كلمة السر في S99 HQ: ${data.code}\nصالح لمدة نص ساعة. افتح team.s99marketing.com ← نسيت كلمة السر ← وصلني الكود.\nاسم المستخدم: ${data.username}`;
+ const url=`https://wa.me/${data.phone}?text=${encodeURIComponent(txt)}`;
+ if(w)w.location=url;else location.href=url;
+ if(r)r.status='sent';log('بعت كود تغيير كلمة السر لـ'+data.name,HQID);save();render()}
 const naserApi=()=>(S.policy&&S.policy.naserApi)||'';
 async function naserCall(body){const api=naserApi();if(!api)throw new Error('noapi');const{data}=await sb.auth.getSession();const token=data.session&&data.session.access_token;
  const r=await fetch(api,{method:'POST',redirect:'follow',body:JSON.stringify(Object.assign({},body,{token}))});return r.json()}
@@ -1645,9 +1674,10 @@ function policyBox(u){
 
 /* ---------- team (admin) ---------- */
 VIEWS.team=u=>{
- const rows=S.users.map(x=>`<tr class="${x.active?'':'off'}"><td><div class="person">${av(x.id)}<span>${esc(x.name)}<small>${esc(x.title)}</small></span></div></td><td><span class="handle">@${esc(x.username)}</span></td><td>${x.id===u.id?`<span class="chip">${ROLES[x.role].label}</span>`:`<select class="role-sel" data-change="role" data-id="${x.id}" aria-label="صلاحية ${esc(x.name)}">${Object.entries(ROLES).map(([k,r])=>`<option value="${k}" ${x.role===k?'selected':''}>${r.label}</option>`).join('')}</select>`}</td><td class="num">${myProjects(x).length}</td><td>${x.active?'<span class="chip ok">شغال</span>':'<span class="chip mut">موقوف</span>'}</td><td><div class="row">${x.id===u.id?'':`${x.schedule?`<button class="btn ghost sm" data-act="editSched" data-id="${x.id}">الجدول والمرتب</button>`:''}<button class="btn ghost sm" data-act="toggleUser" data-id="${x.id}">${x.active?'إيقاف':'تفعيل'}</button><button class="btn ghost sm" data-act="resetPw" data-id="${x.id}">باسورد</button><button class="btn ghost sm badb" data-act="delUser" data-id="${x.id}">حذف</button>`}</div></td></tr>`).join('');
+ const rows=S.users.map(x=>`<tr class="${x.active?'':'off'}"><td><div class="person">${av(x.id)}<span>${esc(x.name)}<small>${esc(x.title)}</small></span></div></td><td><span class="handle">@${esc(x.username)}</span><br><small dir="ltr" style="unicode-bidi:plaintext;color:var(--muted)">${(S.phones||{})[x.id]?'+'+esc(S.phones[x.id]):''}</small> <button class="linkbtn" data-act="addPhone" data-id="${x.id}">${(S.phones||{})[x.id]?'تعديل الرقم':'ضيف رقم'}</button></td><td>${x.id===u.id?`<span class="chip">${ROLES[x.role].label}</span>`:`<select class="role-sel" data-change="role" data-id="${x.id}" aria-label="صلاحية ${esc(x.name)}">${Object.entries(ROLES).map(([k,r])=>`<option value="${k}" ${x.role===k?'selected':''}>${r.label}</option>`).join('')}</select>`}</td><td class="num">${myProjects(x).length}</td><td>${x.active?'<span class="chip ok">شغال</span>':'<span class="chip mut">موقوف</span>'}</td><td><div class="row">${x.id===u.id?'':`${x.schedule?`<button class="btn ghost sm" data-act="editSched" data-id="${x.id}">الجدول والمرتب</button>`:''}<button class="btn ghost sm" data-act="toggleUser" data-id="${x.id}">${x.active?'إيقاف':'تفعيل'}</button><button class="btn ghost sm" data-act="resetPw" data-id="${x.id}">باسورد</button><button class="btn ghost sm badb" data-act="delUser" data-id="${x.id}">حذف</button>`}</div></td></tr>`).join('');
  return `<div class="page-head"><div><h2>الحسابات والصلاحيات</h2><p>إنت بس اللي بتشوف الصفحة دي.</p></div></div>
  ${S.users.some(x=>!x.active)?`<section class="panel" style="border-color:var(--accent)"><h3>مستنيين التفعيل</h3>${S.users.filter(x=>!x.active).map(x=>{const h=hintFor(x.username);return `<div class="sl-row">${av(x.id)}<div class="sl-m"><b>${esc(x.name)} <span class="handle">@${esc(x.username)}</span></b><small>${h?`هيتفعّل كـ ${esc(h.title)} وينضاف لـ ${h.projects.length} مشروع`:'هيتفعّل كـ "تيم". حدد صلاحيته ومشاريعه بعد التفعيل.'}</small></div><button class="btn primary sm" data-act="toggleUser" data-id="${x.id}">فعّل</button></div>`}).join('')}</section>`:''}
+ ${resetsBox(u)?`<section class="panel"><h3>طلبات نسيان كلمة السر</h3><div class="alerts">${resetsBox(u)}</div></section>`:''}
  <p class="hint">أي حد جديد بيعمل حسابه بنفسه من صفحة الدخول (حساب جديد)، وبيظهر هنا تفعّله.</p>
  <section class="panel"><div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>مشاريع</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>
  <section class="panel"><h3>كل صلاحية بتعمل إيه</h3><div class="perm">${Object.values(ROLES).map(r=>`<span><b>${r.label}:</b> ${r.desc}</span>`).join('')}</div></section>`;
@@ -1821,6 +1851,8 @@ document.addEventListener('click',e=>{
   case'sched':{const x=T(id);if(x){x.scheduled=!x.scheduled;commit(x.scheduled?'اتعلّم متسكادول':'')}break}
   case'planOff':case'planAdd':case'planFill':case'planDel':case'planSend':case'planGo':planAct(a,id);break;
   case'month':S.month=id;commit();break;
+  case'sendReset':sendReset(id);break;
+  case'addPhone':{const cur=(S.phones||{})[id]||'';const v=prompt('رقم موبايل '+U(id).name+' (واتساب):',cur?'+'+cur:'');if(v==null)break;const d=v.replace(/\D/g,'');if(d.length<8){toast('الرقم مش مظبوط');break}const ph=d.startsWith('00')?d.slice(2):(d.startsWith('0')&&d.length===11?'20'+d.slice(1):d);sb.from('phones').upsert({user_id:UID(id),phone:ph}).then(({error})=>{if(error)toast('ما اتحفظش');else{S.phones[id]=ph;toast('اتحفظ الرقم');render()}});break}
   case'naserBookOpen':modal={kind:'nbook'};render();break;
   case'naserBookGo':{const d=val('nb-d'),p=val('nb-p').trim();if(!d||!p){toast('اختار اليوم والمكان');break}const f=!!modal.taken&&modal.date===d;modal=null;render();naserBook(d,p,f);break}
   case'naserCancel':if(confirm('إلغاء تصوير يوم '+fmtDay(id)+'؟ هيتشال من الـ10 ويتكتب في الشيت إنه اتلغى.'))naserAct('cancel',id);break;
@@ -1830,7 +1862,7 @@ document.addEventListener('click',e=>{
   case'naserSwitchGo':{const to=val('ns-d');if(!to){toast('اختار اليوم الجديد');break}const fr=modal.id;modal=null;render();naserAct('switch',fr,{to});break}
   case'install':if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.then(c=>{if(c.outcome==='accepted'){INSTALLED=true;render()}INSTALL_EVT=null})}else{modal={kind:'install'};render()}break;
   case'logout':modal=null;loginErr='';signOut();break;
-  case'authTab':S.authTab=id;loginErr='';render();break;
+  case'authTab':S.authTab=id;loginErr='';S.loginOk=false;render();break;
   case'recheck':sb.auth.getSession().then(({data})=>{if(data.session)startSession(data.session)});break;
   case'reset':{const keep=S.user;S=seed();S.user=keep;modal=null;commit('رجعت البيانات الأساسية زي الأول');break}
   case'open':open('task',{id});break;
@@ -1872,6 +1904,7 @@ document.addEventListener('click',e=>{
    else if(r&&r.t==='chat'){S.view='project';S.pid=r.id;S.ptab='chat'}
    else if(r&&r.t==='view'){S.view=r.id}
    else if(r&&r.t==='ping'){S.view='pings';S.pingWith=r.id}
+   else if(r&&r.t==='reset'){S.view='home'}
    commit();break}
   case'checkTodo':{t.status='done';log(`خلّص "${t.title}"`,t.pid);if(t.reviewer!==S.user)notify(t.reviewer,`خلّص "${t.title}"`,{t:'task',id:t.id});commit('خلص');break}
   case'accept':t.status='accepted';commit('اتسجّل إنك استلمته');break;
@@ -1902,13 +1935,22 @@ document.addEventListener('submit',e=>{
  const k=f.dataset.form,u=S.user?me():null;
  const done=(msg)=>{modal=null;commit(msg)};
  switch(k){
-  case'login':{const un=val('lu').toLowerCase().trim(),pw=document.getElementById('pw').value;loginErr='';S.loading=true;render();
+  case'login':{const un=val('lu').toLowerCase().trim(),pw=document.getElementById('pw').value;loginErr='';S.loginOk=false;S.loading=true;render();
    signIn(un,pw).then(ses=>startSession(ses)).catch(e=>{S.loading=false;loginErr=/Invalid login/i.test(e.message)?'اسم المستخدم أو كلمة السر غلط.':'مشكلة في الدخول: '+e.message;render()});break}
-  case'signup':{const nm=val('su-name'),un=val('su-user').toLowerCase().trim(),pw=document.getElementById('su-pw').value;
+  case'forgot':{const un=val('fg-user').toLowerCase().trim(),ph=val('fg-ph');loginErr='';S.loading=true;render();
+   sb.rpc('request_reset',{p_username:un,p_phone:ph}).then(({data,error})=>{S.loading=false;S.fgUser=un;if(error){loginErr='مشكلة في الاتصال، جرّب تاني';render();return}
+    if(data==='wait'){loginErr='طلبت كذا مرة في الساعة دي. استنى شوية أو كلّم أ. أحمد.';render();return}
+    S.authTab='code';S.loginOk=true;loginErr='الطلب وصل. أول ما الكود يوصلك على واتساب اكتبه هنا.';render()});break}
+  case'resetpw':{const un=val('rc-user').toLowerCase().trim(),code=val('rc-code').trim(),pw=document.getElementById('rc-pw').value;loginErr='';S.loading=true;render();
+   sb.rpc('reset_with_code',{p_username:un,p_code:code,p_new:pw}).then(({data,error})=>{S.loading=false;
+    const m={ok:'اتغيرت كلمة السر. ادخل بيها دلوقتي.',short:'كلمة السر لازم 8 حروف أو أكتر.',bad:'الكود غلط أو اسم المستخدم غلط.',expired:'الكود خلص (صالح نص ساعة بس). اطلب كود جديد.',locked:'جربت الكود غلط كذا مرة. اطلب كود جديد.'};
+    S.loginOk=data==='ok';loginErr=error?'مشكلة في الاتصال، جرّب تاني':(m[data]||'ما اتغيرتش');if(data==='ok')S.authTab='in';render()});break}
+  case'signup':{const nm=val('su-name'),un=val('su-user').toLowerCase().trim(),pw=document.getElementById('su-pw').value,ph=val('su-ph').trim();
+   if(ph.replace(/\D/g,'').length<8){loginErr='اكتب رقم موبايلك صح، هو اللي هيوصلك عليه كود لو نسيت كلمة السر.';render();return}
    if(!/^[a-z0-9._-]{3,30}$/.test(un)){loginErr='اسم المستخدم بالإنجليزي وحروف صغيرة بس، زي: mona';render();return}
    if(pw.length<8){loginErr='كلمة السر 8 حروف على الأقل.';render();return}
    loginErr='';S.loading=true;render();
-   signUp(nm,un,pw).then(ses=>{if(ses)startSession(ses);else{S.loading=false;loginErr='اتعمل الحساب. ادخل بيه دلوقتي.';S.authTab='in';render()}}).catch(e=>{S.loading=false;loginErr=/registered|exists/i.test(e.message)?'اسم المستخدم ده موجود قبل كده.':'ما اتعملش الحساب: '+e.message;render()});break}
+   signUp(nm,un,pw,ph).then(ses=>{if(ses)startSession(ses);else{S.loading=false;loginErr='اتعمل الحساب. ادخل بيه دلوقتي.';S.authTab='in';render()}}).catch(e=>{S.loading=false;loginErr=/registered|exists/i.test(e.message)?'اسم المستخدم ده موجود قبل كده.':'ما اتعملش الحساب: '+e.message;render()});break}
   case'napi':{const v=val('napi').trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){toast('ده مش رابط Apps Script');return}S.policy.naserApi=v;commit('اتربط الشيت');setTimeout(syncNaser,800);break}
   case'newtask':{if(val('n-who')==='naser'&&naserBlocked(val('n-date'))&&modal.naserOk!==val('n-date')){modal.naserOk=val('n-date');toast('ناصر مش متاح يوم '+fmtDay(val('n-date'))+' حسب الشيت بتاعه. لو متأكد دوس حفظ تاني');return}const title=val('n-title'),pid=val('n-pid'),type=val('n-type');const t={id:newId(),pid,list:val('n-list'),title,type,kind:CONTENT_TYPES.includes(type)?'content':'todo',assignee:val('n-who'),reviewer:val('n-rev'),due:val('n-date'),time:val('n-time'),priority:val('n-pri'),brief:val('n-brief'),refs:[],link:'',postLink:'',revisions:0,comments:[],status:'new'};S.tasks.push(t);const p=P(pid);if(!p.members.includes(t.assignee)&&!seesAll(U(t.assignee)))p.members.push(t.assignee);log(`نزّل "${title}" على ${U(t.assignee).name}`,pid);notify(t.assignee,`نزّل عليك "${title}" · ${fmtDay(t.due)} ${fmtTime(t.time)}`,{t:'task',id:t.id});notify(mentionsIn(t.brief).filter(x=>x!==t.assignee),`منشنك في بريف "${title}"`,{t:'task',id:t.id});done(`نزل لـ${U(t.assignee).name} ووصله تنبيه`);if(t.assignee==='naser'&&naserApi()&&isBoss(me())&&!naserDay(t.due))naserBook(t.due,P(pid).name);break}
   case'edittask':{if(val('n-who')==='naser'&&naserBlocked(val('n-date'))&&modal.naserOk!==val('n-date')){modal.naserOk=val('n-date');toast('ناصر مش متاح يوم '+fmtDay(val('n-date'))+' حسب الشيت بتاعه. لو متأكد دوس حفظ تاني');return}const t=T(modal.id);const old=t.assignee;const type=val('n-type');Object.assign(t,{pid:val('n-pid'),list:val('n-list'),title:val('n-title'),type,kind:CONTENT_TYPES.includes(type)?'content':'todo',assignee:val('n-who'),reviewer:val('n-rev'),due:val('n-date'),time:val('n-time'),priority:val('n-pri'),brief:val('n-brief')});notify(t.assignee,old===t.assignee?`عدّل "${t.title}"`:`حوّل عليك "${t.title}"`,{t:'task',id:t.id});modal={kind:'task',id:t.id};commit('اتحفظ');break}
