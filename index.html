@@ -1128,7 +1128,7 @@ function bottomItems(u){return isAdmin(u)?[['home','الرئيسية'],['mine','
 const ART=`<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="g" cx="78%" cy="22%" r="60%"><stop offset="0" stop-color="#16324a"/><stop offset="1" stop-color="#0A0C10"/></radialGradient></defs><rect width="1200" height="800" fill="url(#g)"/><circle cx="930" cy="170" r="62" fill="#DCE6EE" opacity=".9"/><circle cx="954" cy="156" r="62" fill="#122a3e" opacity=".55"/><path d="M0 640 L170 470 L280 560 L430 380 L600 590 L720 500 L860 610 L1010 430 L1200 600 V800 H0Z" fill="#11202d"/><path d="M0 700 L220 560 L380 660 L540 520 L700 690 L880 560 L1050 680 L1200 610 V800 H0Z" fill="#0d151d"/></svg>`;
 function loginView(){
  const tab=S.authTab||'in';
- const card=S.loading?`<p class="hint" style="margin-top:30px">بيحمّل…</p>`:PENDING?(PENDING.name?`<h1>أهلاً ${esc(PENDING.name)}</h1><p class="hint">حسابك اتعمل ✓ سيتم التفعيل قريبًا.</p><div class="row" style="gap:8px;margin-top:14px"><button class="btn primary" data-act="recheck">جرّب تاني</button><button class="btn ghost" data-act="logout">خروج</button></div>`:`<p class="hint">${esc(PENDING.msg)}</p><button class="btn ghost" data-act="logout">خروج</button>`)
+ const card=S.loading?`<p class="hint" style="margin-top:30px">بيحمّل…</p>`:PENDING?(PENDING.name?`<h1>أهلاً ${esc(PENDING.name)}</h1><p class="hint">حسابك اتعمل ✓ سيتم التفعيل قريبًا.</p><div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost" data-act="logout">خروج</button></div>`:`<p class="hint">${esc(PENDING.msg)}</p><button class="btn ghost" data-act="logout">خروج</button>`)
  :`<div class="seg auth-seg"><button class="${tab!=='up'?'on':''}" data-act="authTab" data-id="in">دخول</button><button class="${tab==='up'?'on':''}" data-act="authTab" data-id="up">حساب جديد</button></div>
   ${tab==='in'?`<form class="login-form" data-form="login">
    <div><label for="lu">اسم المستخدم</label><input id="lu" type="text" autocomplete="username" dir="ltr" required autocapitalize="none" autocorrect="off" spellcheck="false"></div>
@@ -1383,7 +1383,7 @@ function resetsBox(u){if(!isBoss(u)||!(S.resets||[]).length)return'';
  return (S.resets||[]).filter(r=>r.uid&&(U(r.uid).role!=='admin'||isAdmin(u))).map(r=>`<div class="alert" style="--c:var(--accent)">${av(r.uid)}<div class="txt">${esc(U(r.uid).name)} نسي كلمة السر<small dir="ltr" style="unicode-bidi:plaintext">+${esc(r.phone)}</small><small>${r.status==='sent'?'الكود اتبعت · لو موصلش ابعته تاني':'مستني الكود'}</small></div><button class="btn primary sm" data-act="sendReset" data-id="${r.id}">${r.status==='sent'?'ابعت تاني':'ابعت الكود واتساب'}</button></div>`).join('')}
 async function sendReset(id){const r=(S.resets||[]).find(x=>x.id===id);const w=window.open('about:blank','_blank');
  const{data,error}=await sb.rpc('issue_reset_code',{p_id:id});
- if(error){if(w)w.close();toast(/only the admin/.test(error.message)?'ده حساب أ. أحمد، هو بس اللي يغيّره':'ما اتعملش الكود، جرّب تاني');return}
+ if(error){if(w)w.close();toast(/only the admin/.test(error.message)?'ده حساب أحمد، هو بس اللي يغيّره':'ما اتعملش الكود، جرّب تاني');return}
  const txt=`أهلاً ${data.name}، ده كود تغيير كلمة السر في S99 HQ: ${data.code}\nصالح لمدة نص ساعة. افتح team.s99marketing.com ← نسيت كلمة السر ← وصلني الكود.\nاسم المستخدم: ${data.username}`;
  const url=`https://wa.me/${data.phone}?text=${encodeURIComponent(txt)}`;
  if(w)w.location=url;else location.href=url;
@@ -1406,11 +1406,11 @@ async function naserBook(date,place,force){
  try{const j=await naserCall({action:'book',date,place,force:!!force});
   if(j.ok){toast(`اتحجز ${fmtDay(date)} لناصر في الشيت (يوم ${j.n})`);await syncNaser();return true}
   if(j.error==='taken'){modal={kind:'nbook',date,place,taken:[j.place,j.tag].filter(Boolean).join(' · ')};render();return false}
-  toast(j.error==='forbidden'?'الحجز لأ. أحمد وفاطمة بس':j.error==='date not in sheet'?'اليوم ده مش موجود في الشيت لسه':'ما اتحجزش: '+j.error);return false
+  toast(j.error==='forbidden'?'الحجز لأحمد وفاطمة بس':j.error==='date not in sheet'?'اليوم ده مش موجود في الشيت لسه':'ما اتحجزش: '+j.error);return false
  }catch(e){toast('مش قادر أوصل للشيت دلوقتي');return false}}
 async function naserAct(action,date,extra){
  const ok={done:extra&&extra.undo?'رجع محجوز':'اتأكد إن تصوير '+fmtDay(date)+' اتنفّذ',cancel:'اتلغى يوم '+fmtDay(date),switch:extra&&extra.to?'اتنقل التصوير لـ'+fmtDay(extra.to):''};
- const err={'not an S99 day':'اليوم ده مش تصوير S99','already done':'اليوم ده متأكد إنه اتصور، رجّعه الأول',taken:'اليوم الجديد فيه حاجة في الشيت','other year':'اختار يوم في نفس السنة',forbidden:'ده لأ. أحمد وفاطمة بس','date not in sheet':'اليوم ده مش موجود في الشيت'};
+ const err={'not an S99 day':'اليوم ده مش تصوير S99','already done':'اليوم ده متأكد إنه اتصور، رجّعه الأول',taken:'اليوم الجديد فيه حاجة في الشيت','other year':'اختار يوم في نفس السنة',forbidden:'ده لأحمد وفاطمة بس','date not in sheet':'اليوم ده مش موجود في الشيت'};
  try{const j=await naserCall(Object.assign({action,date},extra||{}));
   if(j.ok){toast(ok[action]);log((action==='done'?(extra&&extra.undo?'رجّع':'أكّد'):action==='cancel'?'لغى':'غيّر')+' تصوير ناصر يوم '+fmtDay(date)+(action==='switch'?' لـ'+fmtDay(extra.to):''),HQID);save();await syncNaser()}
   else toast(err[j.error]||('ما حصلش: '+j.error))}catch(e){toast('مش قادر أوصل للشيت دلوقتي')}}
@@ -1447,7 +1447,7 @@ const isMod=x=>x.role==='moderator';
 function attChip(x){if(!x.schedule||!isScheduled(x,TODAY))return'<span class="chip">مش يوم شغل</span>';const a=dayAtt(x,TODAY);
  if(a.state==='pending')return'<span class="chip bad">لسه ما بدأتش</span>';if(onBreak(x.id))return`<span class="chip">☕ ${brkName(onBreak(x.id).type)}</span>`;if(a.rec&&a.rec.out)return`<span class="chip">انصرفت ${fmtTime(a.rec.out)}</span>`;if(a.state==='late')return`<span class="chip warn">من ${fmtTime(a.rec.in)} · متأخرة ${fmtDur(a.late)}</span>`;return`<span class="chip ok">من ${fmtTime(a.rec.in)}</span>`}
 let OPENF={};try{OPENF=JSON.parse(localStorage.getItem('s99-hq-folds'))||{}}catch(e){}
-const approver=t=>{const a=U(t.approvedBy);return a.role==='manager'?a.name+' بموافقة أ. أحمد':a.name};
+const approver=t=>{const a=U(t.approvedBy);return a.role==='manager'?a.name+' بموافقة أحمد':a.name};
 function digest(){if(S.digestDay===TODAY)return;S.digestDay=TODAY;
  const d=x=>String(x||'').slice(0,10)===YDAY;
  const ap=S.tasks.filter(t=>d(t.approvedAt)).length,pb=S.tasks.filter(t=>d(t.publishedAt)).length,rt=S.tasks.filter(t=>d(t.returnedAt)).length;
@@ -2034,6 +2034,7 @@ setInterval(syncNaser,10*60*1000);
 setInterval(()=>{document.querySelectorAll('[data-clock]').forEach(el=>el.textContent=fmtTime(nowHM()))},20000);
 render();
 sb.auth.getSession().then(({data})=>{if(data.session)startSession(data.session);else{S.loading=false;render()}}).catch(()=>{S.loading=false;render()});
+setInterval(()=>{if(PENDING&&PENDING.name&&!S.loading&&document.visibilityState==='visible')sb.auth.getSession().then(async({data})=>{const ses=data.session;if(!ses)return;const r=await sb.from('profiles').select('active').eq('id',ses.user.id);if(r.data&&r.data[0]&&r.data[0].active)startSession(ses)})},15000);
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'&&READY){READY=false;S=emptyState();S.loading=false;render()}});
 
 </script>
