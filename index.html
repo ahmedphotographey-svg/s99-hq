@@ -1128,7 +1128,7 @@ function bottomItems(u){return isAdmin(u)?[['home','الرئيسية'],['mine','
 const ART=`<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="g" cx="78%" cy="22%" r="60%"><stop offset="0" stop-color="#16324a"/><stop offset="1" stop-color="#0A0C10"/></radialGradient></defs><rect width="1200" height="800" fill="url(#g)"/><circle cx="930" cy="170" r="62" fill="#DCE6EE" opacity=".9"/><circle cx="954" cy="156" r="62" fill="#122a3e" opacity=".55"/><path d="M0 640 L170 470 L280 560 L430 380 L600 590 L720 500 L860 610 L1010 430 L1200 600 V800 H0Z" fill="#11202d"/><path d="M0 700 L220 560 L380 660 L540 520 L700 690 L880 560 L1050 680 L1200 610 V800 H0Z" fill="#0d151d"/></svg>`;
 function loginView(){
  const tab=S.authTab||'in';
- const card=S.loading?`<p class="hint" style="margin-top:30px">بيحمّل…</p>`:PENDING?(PENDING.name?`<h1>أهلاً ${esc(PENDING.name)}</h1><p class="hint">حسابك اتعمل. مستني أ. أحمد يفعّله ويحدد شغلك، وبعدها هتدخل على طول.</p><div class="row" style="gap:8px;margin-top:14px"><button class="btn primary" data-act="recheck">جرّب تاني</button><button class="btn ghost" data-act="logout">خروج</button></div>`:`<p class="hint">${esc(PENDING.msg)}</p><button class="btn ghost" data-act="logout">خروج</button>`)
+ const card=S.loading?`<p class="hint" style="margin-top:30px">بيحمّل…</p>`:PENDING?(PENDING.name?`<h1>أهلاً ${esc(PENDING.name)}</h1><p class="hint">حسابك اتعمل ✓ سيتم التفعيل قريبًا.</p><div class="row" style="gap:8px;margin-top:14px"><button class="btn primary" data-act="recheck">جرّب تاني</button><button class="btn ghost" data-act="logout">خروج</button></div>`:`<p class="hint">${esc(PENDING.msg)}</p><button class="btn ghost" data-act="logout">خروج</button>`)
  :`<div class="seg auth-seg"><button class="${tab!=='up'?'on':''}" data-act="authTab" data-id="in">دخول</button><button class="${tab==='up'?'on':''}" data-act="authTab" data-id="up">حساب جديد</button></div>
   ${tab==='in'?`<form class="login-form" data-form="login">
    <div><label for="lu">اسم المستخدم</label><input id="lu" type="text" autocomplete="username" dir="ltr" required autocapitalize="none" autocorrect="off" spellcheck="false"></div>
@@ -1137,7 +1137,7 @@ function loginView(){
    <button class="btn primary big" type="submit">دخول</button>
    <button type="button" class="linkbtn" data-act="authTab" data-id="forgot">نسيت كلمة السر؟</button>
   </form>`:tab==='forgot'?`<form class="login-form" data-form="forgot">
-   <p class="hint" style="margin:0">اكتب اسم المستخدم ورقم موبايلك. الطلب هيروح لأ. أحمد أو فاطمة، ويبعتولك كود على واتساب.</p>
+   <p class="hint" style="margin:0">اكتب اسم المستخدم ورقم موبايلك، وهيوصلك كود على واتساب.</p>
    <div><label for="fg-user">اسم المستخدم</label><input id="fg-user" type="text" dir="ltr" required autocapitalize="none" autocorrect="off" spellcheck="false"></div>
    <div><label for="fg-ph">رقم الموبايل</label><input id="fg-ph" type="tel" dir="ltr" required placeholder="01xxxxxxxxx"></div>
    <div class="err${S.loginOk?' okmsg':''}" role="alert">${esc(loginErr)}</div>
@@ -1157,7 +1157,7 @@ function loginView(){
    <div><label for="su-pw">كلمة السر (8 حروف أو أكتر)</label><div class="pwbox"><input id="su-pw" type="password" autocomplete="new-password" dir="ltr" required><button type="button" class="eye" data-eye="su-pw" aria-label="اظهر كلمة السر">👁</button></div></div>
    <div class="err${S.loginOk?' okmsg':''}" role="alert">${esc(loginErr)}</div>
    <button class="btn primary big" type="submit">اعمل الحساب</button>
-   <p class="hint" style="margin:8px 0 0">بعد ما تعمل الحساب، أ. أحمد بيفعّله ويحدد شغلك.</p>
+   <p class="hint" style="margin:8px 0 0">سيتم التفعيل قريبًا بعد ما تعمل الحساب.</p>
   </form>`}`;
  return `<div class="login"><div class="login-art" aria-hidden="true">${ART}</div>
  <div class="login-card">
@@ -1963,7 +1963,7 @@ document.addEventListener('submit',e=>{
    if(!un||ph.replace(/\D/g,'').length<8){authMsg('اكتب اسم المستخدم ورقم موبايلك صح.');return}
    authBusy(true);authMsg('');
    sb.rpc('request_reset',{p_username:un,p_phone:ph}).then(({data,error})=>{authBusy(false);S.fgUser=un;if(error){authMsg('مشكلة في الاتصال، جرّب تاني');return}
-    if(data==='wait'){authMsg('طلبت كذا مرة في الساعة دي. استنى شوية أو كلّم أ. أحمد.');return}
+    if(data==='wait'){authMsg('طلبت كذا مرة في الساعة دي. استنى شوية وجرّب تاني.');return}
     S.authTab='code';loginErr='الطلب وصل. أول ما الكود يوصلك على واتساب اكتبه هنا.';S.loginOk=true;render()});break}
   case'resetpw':{if(!document.getElementById('rc-code')){U(modal.id).pass=val('pw-new');done('اتغيرت');break}
    const un=normUser(val('rc-user')),code=val('rc-code').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''),pw=document.getElementById('rc-pw').value;
