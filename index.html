@@ -533,6 +533,14 @@ label.inl{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14
 .nz-r.out .nz-k,.nz-r.closed .nz-k{color:var(--bad);font-weight:600}
 .nz-r.past{opacity:.55}
 .err.okmsg{color:var(--ok)}
+.sc-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}.sc-t{width:100%;border-collapse:collapse;font-size:13.5px;min-width:820px}
+.sc-t th{background:rgba(61,155,211,.14);color:var(--text);font-weight:600;text-align:start;padding:8px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.sc-t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.sc-t tr.late td{background:rgba(230,160,60,.07)}
+.sc-t input[type=date],.sc-t input[type=time]{padding:4px 6px;font-size:12.5px;min-width:0;width:auto}
+.sc-sum{min-width:760px}.sc-sum td{white-space:nowrap}
+.sc-head{display:flex;align-items:center;gap:10px;margin:0 0 10px}.sc-head>div{flex:1}.sc-head small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.sc-cap{max-width:260px}.sc-cap summary{cursor:pointer;color:var(--accent)}.cap-tx{white-space:pre-wrap;font-size:12.5px;margin:6px 0;color:var(--muted)}
+.sc-st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);white-space:nowrap}.s-p{color:var(--ok)}.s-s{color:var(--accent)}.s-r{color:#e6c35c}.s-w,.s-d{color:var(--muted)}
 .shoot{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;background:rgba(255,255,255,.02)}.shoot.today{border-color:var(--accent)}
 .shoot header{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.sh-place{font-size:15px;margin-top:2px}.sh-act{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .sh-body{margin-top:10px;display:grid;gap:8px}.sh-r{display:grid;grid-template-columns:130px 1fr;gap:10px;font-size:14px}.sh-r>span{color:var(--muted)}.sh-r a{color:var(--accent)}
@@ -1111,6 +1119,7 @@ const IC={
  home:I('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
  mine:I('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'),
  desk:I('<path d="M3 11l16-7-5 17-3-7-8-3z"/><path d="M11 14l3-3"/>'),
+ sched:I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M9 9v12M15 9v12M3 15h18"/>'),
  score:I('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
  sales:I('<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'),
  pages:I('<path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/>'),
@@ -1128,8 +1137,8 @@ const IC={
  docs:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'),
  back:I('<path d="M9 6l6 6-6 6"/>')
 };
-function mainNav(u){const n=noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']];if(seesAll(u)){n.splice(1,0,['desk','النشر والمودريتورز'],['pages','تقارير الصفحات']);n.push(['score','السكور'])}if(isBoss(u))n.splice(3,0,['sales','السيلز']);if(isMod(u))n.splice(1,0,['pages','صفحاتي'],['sales','السيلز']);if(seesAll(u)||u.canPlan)n.splice(seesAll(u)?3:1,0,['contentcal','كالندر المحتوى']);if(seesAll(u))n.push(['activity','النشاط']);if(isAdmin(u))n.push(['team','الحسابات']);return n}
-function bottomItems(u){return noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:isAdmin(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['team','الحسابات']]:u.role==='publisher'?[['home','الرئيسية'],['desk','النشر'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل']]:isMod(u)?[['home','الرئيسية'],['pages','صفحاتي'],['sales','السيلز'],['mine','تاسكاتي'],['att','الحضور']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']]}
+function mainNav(u){const n=noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']];if(seesAll(u)){n.splice(1,0,['desk','النشر والمودريتورز'],['sched','سكادجول النشر'],['pages','تقارير الصفحات']);n.push(['score','السكور'])}if(isBoss(u))n.splice(3,0,['sales','السيلز']);if(isMod(u))n.splice(1,0,['pages','صفحاتي'],['sales','السيلز']);if(seesAll(u)||u.canPlan)n.splice(seesAll(u)?3:1,0,['contentcal','كالندر المحتوى']);if(seesAll(u))n.push(['activity','النشاط']);if(isAdmin(u))n.push(['team','الحسابات']);return n}
+function bottomItems(u){return noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:isAdmin(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['team','الحسابات']]:u.role==='publisher'?[['home','الرئيسية'],['desk','النشر'],['sched','السكادجول'],['mine','تاسكاتي'],['pings','رسايل']]:isMod(u)?[['home','الرئيسية'],['pages','صفحاتي'],['sales','السيلز'],['mine','تاسكاتي'],['att','الحضور']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']]}
 
 /* ---------- login ---------- */
 const ART=`<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="g" cx="78%" cy="22%" r="60%"><stop offset="0" stop-color="#16324a"/><stop offset="1" stop-color="#0A0C10"/></radialGradient></defs><rect width="1200" height="800" fill="url(#g)"/><circle cx="930" cy="170" r="62" fill="#DCE6EE" opacity=".9"/><circle cx="954" cy="156" r="62" fill="#122a3e" opacity=".55"/><path d="M0 640 L170 470 L280 560 L430 380 L600 590 L720 500 L860 610 L1010 430 L1200 600 V800 H0Z" fill="#11202d"/><path d="M0 700 L220 560 L380 660 L540 520 L700 690 L880 560 L1050 680 L1200 610 V800 H0Z" fill="#0d151d"/></svg>`;
@@ -1663,6 +1672,33 @@ VIEWS.contentcal=u=>{const ps=S.projects.filter(p=>!p.internal&&(seesAll(u)||can
  return `<div class="page-head"><div><h2>كالندر المحتوى</h2><p>ملخص الشهر لكل عميل. دوس على العميل يوديك لخطته.</p></div></div>
  <section class="panel scroll"><table class="ccs"><thead><tr><th>العميل</th><th>الشهر</th><th>الإجمالي</th><th>Posts</th><th>Reels</th><th>متسكادول</th><th>اتنشر</th><th>جاهز</th><th>لسه بيتعمل</th><th>المطلوب</th><th>المتبقي</th></tr></thead><tbody>${ps.map(p=>{const c=planCyc(p),st=planStats(p,c.s);return `<tr><td><button class="ccs-n" data-act="openPlan" data-id="${p.id}">${plogo(p,'sm')}${esc(p.name)}</button></td><td class="num muted">${cycLabel(Object.assign({},p))}</td><td class="num"><b>${st.total}</b></td><td class="num">${st.post}</td><td class="num">${st.reel}</td><td class="num">${st.sched}</td><td class="num">${st.pub}</td><td class="num">${st.ready}</td><td class="num">${st.wip}</td><td class="num">${st.need||'—'}</td><td class="num ${st.left?'badt':''}">${st.need?st.left:'—'}</td></tr>`}).join('')}</tbody></table></section>`};
 
+/* ---------- publishing schedule (Yumna) — like her monthly sheet ---------- */
+const isReel=ty=>/ريل|reel/i.test(ty||'');
+function schedRows(p){const[cs,ce]=cycleOf(p,TODAY),rows=[],used=new Set();
+ Object.values(S.plans||{}).filter(pl=>pl.pid===p.id).forEach(pl=>(pl.items||[]).forEach(it=>{if(!it.date||it.date<cs||it.date>ce)return;const t=it.taskId?T(it.taskId):null;if(t)used.add(t.id);
+  rows.push({date:(t&&t.pubDate)||it.date,time:(t&&t.pubTime)||it.time||'',plat:it.platform||defPlat(it.type),type:it.type||(t&&t.type)||'',title:it.idea||(t&&t.title)||'',cap:it.caption||'',link:t&&t.link||'',t,item:it})}));
+ S.tasks.filter(t=>t.pid===p.id&&t.kind==='content'&&!used.has(t.id)).forEach(t=>{const d=t.pubDate||t.planDate||t.due;if(!d||d<cs||d>ce)return;rows.push({date:d,time:t.pubTime||t.planTime||'',plat:defPlat(t.type),type:t.type,title:t.title,cap:'',link:t.link||'',t,item:null})});
+ rows.forEach(r=>{const t=r.t;r.st=!t?['في الخطة','d']:t.status==='published'?['اتنشر','p']:t.status==='approved'?(t.scheduled?['متسكادول','s']:['جاهز','r']):['لسه بيتعمل','w']});
+ return{rows:rows.sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99'))),cs,ce}}
+function schedSum(p){const{rows,cs,ce}=schedRows(p),c=k=>rows.filter(r=>r.st[1]===k).length,pub=pubCount(p);
+ return{rows,cs,ce,total:rows.length,posts:rows.filter(r=>!isReel(r.type)&&!/ستوري/.test(r.type)).length,reels:rows.filter(r=>isReel(r.type)).length,sched:c('s'),pub,ready:c('r'),wip:c('w')+c('d'),pkg:p.pkg||0,left:Math.max(0,(p.pkg||0)-pub)}}
+VIEWS.sched=u=>{const projs=S.projects.filter(p=>!p.internal),ed=seesAll(u);
+ const sums=projs.map(p=>[p,schedSum(p)]);
+ let h=`<div class="page-head"><div><h2>سكادجول النشر</h2><p>كل عميل بدورته (من يوم بدايته لحد آخرها). أي حاجة بتتعمل Approve بتنزل هنا لوحدها، وانتي تحطي ميعادها وتعلّمي عليها لما تتسكادول وتنزل.</p></div></div>
+ <section class="panel"><h3>ملخص الدورة لكل عميل <span class="cnt">دوسي على اسم العميل يوديكي لجدوله</span></h3><div class="sc-wrap"><table class="sc-t sc-sum"><thead><tr><th>العميل</th><th>الدورة</th><th>إجمالي</th><th>Posts</th><th>Reels</th><th>متسكادول</th><th>اتنشر</th><th>جاهز</th><th>لسه بيتعمل</th><th>الباكدج</th><th>فاضل ينزل</th></tr></thead><tbody>
+ ${sums.map(([p,x])=>`<tr><td><button class="linkbtn" data-act="schedJump" data-id="${p.id}">${esc(p.name)}</button></td><td class="num">${fmtDay(x.cs)} ← ${fmtDay(x.ce)}</td><td class="num">${x.total}</td><td class="num">${x.posts}</td><td class="num">${x.reels}</td><td class="num">${x.sched}</td><td class="num"><b>${x.pub}</b></td><td class="num">${x.ready}</td><td class="num">${x.wip}</td><td class="num">${x.pkg||'—'}</td><td class="num"><b>${x.pkg?x.left:'—'}</b></td></tr>`).join('')}</tbody></table></div></section>`;
+ h+=sums.map(([p,x])=>`<section class="panel sc-client" id="sc-${p.id}"><div class="sc-head">${plogo(p)}<div><b>${esc(p.name)}</b><small>${x.pkg?x.pkg+' بوست':'من غير باكدج'} · الدورة ${fmtDay(x.cs)} ← ${fmtDay(x.ce)} · اتنشر ${x.pub}${x.pkg?' من '+x.pkg:''}</small></div><button class="btn ghost sm" data-act="openProject" data-id="${p.id}">الخطة</button></div>
+  ${x.rows.length?`<div class="sc-wrap"><table class="sc-t"><thead><tr><th>#</th><th>التاريخ</th><th>اليوم</th><th>الساعة</th><th>المنصة</th><th>النوع</th><th>اللينك</th><th>الكابشن</th><th>النشر</th><th>الحالة</th><th>المسؤول</th></tr></thead><tbody>
+  ${x.rows.map((r,i)=>{const t=r.t,canEd=ed&&t&&t.status==='approved';return `<tr class="scr-${r.st[1]}${r.date<TODAY&&r.st[1]!=='p'?' late':''}"><td class="num">${i+1}</td>
+   <td>${canEd?`<input type="date" data-pubd="${t.id}" value="${esc(t.pubDate||r.date)}">`:`<span class="num">${fmtDay(r.date)}</span>`}</td><td>${DOW[dow(r.date)]}</td>
+   <td>${canEd?`<input type="time" data-pubt="${t.id}" value="${esc(t.pubTime||r.time||'')}">`:(r.time?fmtTime(r.time):'—')}</td>
+   <td><small>${esc(r.plat)}</small></td><td>${esc(r.type||'—')}</td>
+   <td>${r.link?`<a class="btn ghost sm" href="${esc(r.link)}" target="_blank" rel="noopener">الملف</a>`:'—'}</td>
+   <td class="sc-cap">${r.cap?`<details><summary>${esc(r.title||'الكابشن')}</summary><div dir="auto" class="cap-tx">${esc(r.cap)}</div><button class="btn ghost sm" data-act="copyCap" data-id="${esc(r.item.id)}">انسخ الكابشن</button></details>`:`<span class="muted">${esc(r.title||'—')}</span>`}</td>
+   <td>${canEd?`<button class="btn sm ${t.scheduled?'okb':'ghost'}" data-act="sched" data-id="${t.id}">${t.scheduled?'سكادول ✓':'اتسكادول؟'}</button>`:t&&t.status==='published'?(t.postLink?`<a href="${esc(t.postLink)}" target="_blank" rel="noopener">البوست</a>`:'✓'):'—'}</td>
+   <td><span class="sc-st s-${r.st[1]}">${r.st[0]}</span>${canEd?` <button class="linkbtn" data-act="open" data-id="${t.id}">اتنشر؟</button>`:''}</td>
+   <td><small>${t?esc(U(t.assignee).name):'—'}</small></td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted" style="margin:8px 0 0">مفيش محتوى في الدورة دي لسه.</p>'}</section>`).join('');
+ return h};
 VIEWS.cal=u=>{
  const ps=myProjects(u).map(p=>p.id);
  const ev=S.events.filter(e=>ps.includes(e.pid)&&e.date>=TODAY&&(seesAll(u)||e.who.includes(u.id)||P(e.pid).members.includes(u.id))).map(e=>({d:e.date,t:e.time,title:e.title,who:e.who,kind:'ev',pid:e.pid}));
@@ -1891,7 +1927,7 @@ function renderInner(va){
  if(S.user&&!S.users.find(u=>u.id===S.user&&u.active))S.user=null;
  if(!S.user||S.loading){app.innerHTML=loginView();renderModal();return}
  const u=me();
- if(!VIEWS[S.view]||(S.view==='team'&&!isAdmin(u))||((S.view==='activity'||S.view==='desk'||S.view==='score')&&!seesAll(u))||(S.view==='contentcal'&&!(seesAll(u)||u.canPlan)))S.view='home';
+ if(!VIEWS[S.view]||(S.view==='team'&&!isAdmin(u))||((S.view==='activity'||S.view==='desk'||S.view==='score'||S.view==='sched')&&!seesAll(u))||(S.view==='contentcal'&&!(seesAll(u)||u.canPlan)))S.view='home';
  if(!modal&&!va){const dm=(S.directs||[]).find(d=>d.to===u.id&&!d.readAt);if(dm)modal={kind:'dmShow',id:dm.id}}
  if((S.view==='sales'&&!(isMod(u)||isBoss(u)))||(S.view==='pages'&&!(isMod(u)||seesAll(u))))S.view='home';
  if(!va){if(u.id==='yumna')digest();salesChecks(u)}
@@ -1920,6 +1956,8 @@ document.addEventListener('click',e=>{
   case'planOff':case'planAdd':case'planFill':case'planDel':case'planSend':case'planGo':planAct(a,id);break;
   case'month':S.month=id;commit();break;
   case'sendReset':sendReset(id);break;
+  case'schedJump':{const el=document.getElementById('sc-'+id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});break}
+  case'copyCap':{let it=null;Object.values(S.plans||{}).forEach(pl=>(pl.items||[]).forEach(x=>{if(x.id===id)it=x}));if(it&&navigator.clipboard)navigator.clipboard.writeText(it.caption||'').then(()=>toast('اتنسخ الكابشن'),()=>toast('ما اتنسخش'));break}
   case'shootEdit':modal={kind:'shoot',id};render();break;
   case'shootGo':{const d=modal.id,pid=val('sh-p')||null,x=(S.naser&&S.naser.days[d])||{};
    const patch={project_id:pid,place:pid?P(pid).name:(x.place||''),call_time:val('sh-c')||null,office_time:val('sh-o')||null,location_url:val('sh-l').trim()||null,direction:val('sh-d').trim()||null,moodboard_url:val('sh-m').trim()||null,plan:val('sh-s').trim()||null,equipment:val('sh-e').trim()||null,seen_at:null};
