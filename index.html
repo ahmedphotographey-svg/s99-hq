@@ -1137,7 +1137,7 @@ const IC={
  docs:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'),
  back:I('<path d="M9 6l6 6-6 6"/>')
 };
-function mainNav(u){const n=noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']];if(seesAll(u)){n.splice(1,0,['desk','النشر والمودريتورز'],['sched','سكادجول النشر'],['pages','تقارير الصفحات']);n.push(['score','السكور'])}if(isBoss(u))n.splice(3,0,['sales','السيلز']);if(isMod(u))n.splice(1,0,['pages','صفحاتي'],['sales','السيلز']);if(seesAll(u)||u.canPlan)n.splice(seesAll(u)?3:1,0,['contentcal','كالندر المحتوى']);if(seesAll(u))n.push(['activity','النشاط']);if(isAdmin(u))n.push(['team','الحسابات']);return n}
+function mainNav(u){const n=noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']];if(seesAll(u)){n.splice(1,0,['desk','النشر والمودريتورز'],['sched','سكادجول النشر'],['pages','تقارير الصفحات']);if(SCORE_ON)n.push(['score','السكور'])}if(isBoss(u))n.splice(3,0,['sales','السيلز']);if(isMod(u))n.splice(1,0,['pages','صفحاتي'],['sales','السيلز']);if(seesAll(u)||u.canPlan)n.splice(seesAll(u)?3:1,0,['contentcal','كالندر المحتوى']);if(seesAll(u))n.push(['activity','النشاط']);if(isAdmin(u))n.push(['team','الحسابات']);return n}
 function bottomItems(u){return noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:isAdmin(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['team','الحسابات']]:u.role==='publisher'?[['home','الرئيسية'],['desk','النشر'],['sched','السكادجول'],['mine','تاسكاتي'],['pings','رسايل']]:isMod(u)?[['home','الرئيسية'],['pages','صفحاتي'],['sales','السيلز'],['mine','تاسكاتي'],['att','الحضور']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']]}
 
 /* ---------- login ---------- */
@@ -1532,10 +1532,10 @@ function deskBody(u){
    const ps=S.projects.filter(p=>!p.internal&&p.members.includes(x.id));
    const ts=S.tasks.filter(t=>t.assignee===x.id&&!isClosed(t)),late=ts.filter(isLate).length,sub=S.tasks.filter(t=>t.assignee===x.id&&t.status==='submitted').length,todayN=ts.filter(t=>t.due===TODAY).length;
    const sr=scoreOf(x),lastDm=(S.directs||[]).filter(d=>d.to===x.id&&d.from===u.id).slice(-1)[0];
-   return `<div class="mcard lv-${sr.lv.k}"><div class="mc-h">${av(x.id)}<b>${esc(x.name)}</b>${scoreChip(x)}${attChip(x)}</div>
+   return `<div class="mcard ${SCORE_ON?'lv-'+sr.lv.k:''}"><div class="mc-h">${av(x.id)}<b>${esc(x.name)}</b>${scoreChip(x)}${attChip(x)}</div>
     <div class="mc-p">${ps.map(p=>`<button class="pchip" style="--pc:${p.color}" data-act="openProject" data-id="${p.id}">${esc(p.name)}</button>`).join('')||'<span class="muted">مفيش عملاء</span>'}</div>
     <div class="mc-n"><span><b class="num">${todayN}</b> النهارده</span><span class="${late?'badt':''}"><b class="num">${late}</b> متأخر</span><span><b class="num">${sub}</b> مسلّم</span></div>
-    ${lastDm?`<div class="muted" style="font-size:12.5px">آخر رسالة ${lastDm.day===TODAY?'':fmtDay(lastDm.day)+' '}${esc(lastDm.at)} · ${lastDm.readAt?'اتقرت '+esc(lastDm.readAt):'<span class="badt">لسه ما اتقرتش</span>'}</div>`:''}<div class="mc-a"><button class="btn sm" data-act="direct" data-id="${x.id}">رسالة مباشرة</button><button class="btn ghost sm" data-act="newTask" data-who="${x.id}">+ تاسك</button><button class="btn ghost sm" data-act="strike" data-id="${x.id}">+ غلطة</button><button class="btn ghost sm" data-act="ded" data-id="${x.id}">خصم</button></div></div>`}).join('')}</div></section>`;
+    ${lastDm?`<div class="muted" style="font-size:12.5px">آخر رسالة ${lastDm.day===TODAY?'':fmtDay(lastDm.day)+' '}${esc(lastDm.at)} · ${lastDm.readAt?'اتقرت '+esc(lastDm.readAt):'<span class="badt">لسه ما اتقرتش</span>'}</div>`:''}<div class="mc-a"><button class="btn sm" data-act="direct" data-id="${x.id}">رسالة مباشرة</button><button class="btn ghost sm" data-act="newTask" data-who="${x.id}">+ تاسك</button>${SCORE_ON?`<button class="btn ghost sm" data-act="strike" data-id="${x.id}">+ غلطة</button>`:''}<button class="btn ghost sm" data-act="ded" data-id="${x.id}">خصم</button></div></div>`}).join('')}</div></section>`;
  const unass=S.projects.filter(p=>!p.internal&&!p.members.some(m=>isMod(U(m))));
  h+=`<section class="panel" id="desk-prob"><h3>مشاكل ومتعطّل</h3><div class="alerts">${probs.map((p,i)=>`<div class="alert" style="--c:var(--bad)">${av(p.by)}<div class="txt">${esc(p.text)}<small>${esc(P(p.pid).name)} · ${esc(U(p.by).name)} · ${p.day===TODAY?'':fmtDay(p.day)+' · '}${esc(p.at)}</small></div><button class="btn ghost sm" data-act="probDone" data-id="${esc(p.id)}">اتحلّت</button></div>`).join('')}${blocked.map(t=>`<div class="alert" style="--c:var(--bad)">${av(t.assignee)}<div class="txt">متعطّل: ${esc(t.title)}<small>${esc(P(t.pid).name)} · ${esc(t.blockReason||'')}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${unass.map(p=>`<div class="alert" style="--c:var(--warn)"><span class="pdot" style="--pc:${p.color}"></span><div class="txt">${esc(p.name)} مالوش مودريتور لسه</div></div>`).join('')}${(()=>{const n=(S.reports||[]).filter(r=>r.status==='open').length;return n?`<div class="alert" style="--c:var(--warn)"><div class="txt">${n} تقرير صفحات مفتوح من المودريتورز</div><button class="btn ghost sm" data-act="nav" data-id="pages">افتح</button></div>`:''})()}${!probs.length&&!blocked.length&&!unass.length?emptyBox('كله ماشي.'):''}</div></section>`;
  return h;
@@ -1549,6 +1549,8 @@ const strikesOf=(uid,ym)=>(S.strikes||[]).filter(x=>x.uid===uid&&x.day.slice(0,7
 const dedsOf=(uid,ym)=>(S.deds||[]).filter(x=>x.uid===uid&&x.day.slice(0,7)===(ym||THIS_M));
 function lvl(n){return n<=1?{k:'g',t:'أخضر'}:n===2?{k:'y',t:'أصفر'}:n===3?{k:'o',t:'برتقالي'}:{k:'r',t:'أحمر · السكور اتحرق'}}
 const chancesLeft=n=>Math.max(0,SC.chances-n);
+/* score & chances: off for now, while the team gets used to the system. Set true to bring it back. */
+const SCORE_ON=false;
 const noAtt=x=>!!x&&x.id==='naser';
 const scorable=x=>x.active&&x.role!=='admin'&&!noAtt(x);
 const canJudge=(u,x)=>x&&x.id!==u.id&&(isBoss(u)||(u.role==='publisher'&&x.role==='moderator'));
@@ -1561,8 +1563,8 @@ function scoreOf(x,ym){ym=ym||THIS_M;
  return{score:Math.max(0,Math.min(100,s)),p,burned,lv:lvl(p.mistake)}}
 function yearAvg(x){const y=THIS_M.slice(0,4),ms=[];for(let m=1;m<=+THIS_M.slice(5);m++){const ym=y+'-'+pad(m);if(ym>=(S.scoreFrom||THIS_M))ms.push(scoreOf(x,ym).score)}return ms.length?Math.round(ms.reduce((a,b)=>a+b,0)/ms.length):null}
 const dots=n=>`<span class="cdots" title="فاضل ${chancesLeft(n)} من ${SC.chances} فرص">${[0,1,2].map(i=>`<i class="${i<chancesLeft(n)?'on':''}"></i>`).join('')}</span>`;
-function scoreChip(x){const r=scoreOf(x);return `<span class="sc-chip lv-${r.lv.k}"><b class="num">${r.score}</b>${dots(r.p.mistake)}</span>`}
-function myScore(u){if(!scorable(u))return'';const r=scoreOf(u),st=strikesOf(u.id);
+function scoreChip(x){if(!SCORE_ON)return'';const r=scoreOf(x);return `<span class="sc-chip lv-${r.lv.k}"><b class="num">${r.score}</b>${dots(r.p.mistake)}</span>`}
+function myScore(u){if(!SCORE_ON||!scorable(u))return'';const r=scoreOf(u),st=strikesOf(u.id);
  return `<section class="panel myscore lv-${r.lv.k}"><div class="ms-top"><div><div class="k">سكورك في ${monthName(THIS_M)}</div><div class="ms-v num">${r.score}<small>/100</small></div></div><div class="ms-ch"><div class="k">الفرص</div>${dots(r.p.mistake)}<small>${r.burned?'خلصت فرصك الشهر ده':`فاضل ${chancesLeft(r.p.mistake)} من ${SC.chances}`}</small></div></div>
  ${st.length?`<div class="ms-list">${st.map(x=>`<div>• ${esc(x.reason)}${x.note?` — ${esc(x.note)}`:''} <small>${fmtDay(x.day)} · ${esc(U(x.by).name)}</small></div>`).join('')}</div>`:'<p class="muted" style="margin:6px 0 0;font-size:13.5px">ولا غلطة الشهر ده. كمّل كده.</p>'}</section>`}
 VIEWS.score=u=>{const ym=S.month||THIS_M,all=active().filter(scorable).map(x=>({x,r:scoreOf(x,ym),y:yearAvg(x)}));
@@ -1927,7 +1929,7 @@ function renderInner(va){
  if(S.user&&!S.users.find(u=>u.id===S.user&&u.active))S.user=null;
  if(!S.user||S.loading){app.innerHTML=loginView();renderModal();return}
  const u=me();
- if(!VIEWS[S.view]||(S.view==='team'&&!isAdmin(u))||((S.view==='activity'||S.view==='desk'||S.view==='score'||S.view==='sched')&&!seesAll(u))||(S.view==='contentcal'&&!(seesAll(u)||u.canPlan)))S.view='home';
+ if(!VIEWS[S.view]||(S.view==='team'&&!isAdmin(u))||((S.view==='activity'||S.view==='desk'||S.view==='score'||S.view==='sched')&&!seesAll(u))||(S.view==='score'&&!SCORE_ON)||(S.view==='contentcal'&&!(seesAll(u)||u.canPlan)))S.view='home';
  if(!modal&&!va){const dm=(S.directs||[]).find(d=>d.to===u.id&&!d.readAt);if(dm)modal={kind:'dmShow',id:dm.id}}
  if((S.view==='sales'&&!(isMod(u)||isBoss(u)))||(S.view==='pages'&&!(isMod(u)||seesAll(u))))S.view='home';
  if(!va){if(u.id==='yumna')digest();salesChecks(u)}
