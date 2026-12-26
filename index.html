@@ -1045,7 +1045,7 @@ function dayAtt(u,d){
  const s=u.schedule;if(!s||noAtt(u))return{state:'none'};
  const rec=(S.att[u.id]||{})[d],sched=isScheduled(u,d),pol=S.policy;
  if(!rec){if(!sched)return{state:'off'};if(S.liveFrom&&d<S.liveFrom)return{state:'off'};if(d<TODAY)return{state:'absent',ded:pol.absence};if(d===TODAY)return{state:'pending'};return{state:'future'}}
- const late=Math.max(0,mins(rec.in)-mins(s.start));
+ const late=flexAtt(u)?0:Math.max(0,mins(rec.in)-mins(s.start));
  let ded=0,tier=null;
  if(sched&&late>pol.grace){tier=pol.tiers.find(t=>late>=t.from&&late<t.to)||pol.tiers.at(-1);ded=tier.days}
  let madeUp=false;
@@ -1226,6 +1226,7 @@ VIEWS.home=u=>{
   const a=dayAtt(u,TODAY),s=u.schedule;
   let body='';
   if(a.state==='off')body=`<div class="ci-state">النهارده مش يوم شغلك. يومك الجاي: <b>${nextWorkDay(u)}</b></div>`;
+  else if(a.state==='pending'&&flexAtt(u))body=`<div class="ci-state">شغلك من البيت ومن غير ميعاد بداية. أول ما تبدئي شغل دوسي هنا، والعدّاد يحسب ساعات شغلك.</div><button class="btn primary big" data-act="clockIn">بدأت شغل</button>`;
   else if(a.state==='pending')body=`<div class="ci-state">ميعاد شيفتك ${fmtTime(s.start)}. أول ما تبدأ دوس هنا، والعدّاد يبدأ يحسب ${fmtDur(targetSecs(u)/60)} شغل.${mins(nowHM())>mins(s.start)+S.policy.grace?` <span class="warnt">عدّى السماح بـ${fmtDur(mins(nowHM())-mins(s.start)-S.policy.grace)}</span>`:''}</div><button class="btn primary big" data-act="clockIn">ابدأ الشيفت</button>`;
   else if(a.rec&&!a.rec.out&&onBreak(u.id)){const ob=onBreak(u.id);body=`<div class="brk-now"><span class="brk-ic">☕</span><div><b>في ${brkName(ob.type)}</b> من ${fmtTime(hmOf(new Date(ob.start).getHours()*60+new Date(ob.start).getMinutes()))}<div class="brk-left num" data-brkleft>…</div></div></div><button class="btn primary big" data-act="breakEnd">رجعت من ${brkName(ob.type)}</button>`}
   else if(a.rec&&!a.rec.out)body=`<div class="ci-state">حاضر من <b>${fmtTime(a.rec.in)}</b> ${a.late>S.policy.grace?`<span class="chip warn">متأخر ${fmtDur(a.late)}${a.ded?` · خصم ${a.ded} يوم`:''}</span>`:'<span class="chip ok">في المعاد</span>'} · الانصراف ${fmtTime(s.end)}${s.makeUp&&a.late>S.policy.grace?` · لو قعدت لحد ${fmtTime(hmOf(mins(s.end)+a.late))} الخصم يتلغي`:''}</div><div class="row clk-btns"><button class="btn big" data-act="breakAsk">بريك</button><button class="btn big" data-act="clockOut">سجّل انصراف</button></div><div class="muted" style="font-size:13px">البريك النهارده: ${Math.round(breakTotal(u.id,TODAY))}د من ${breakAllow()}د${breakOver(u.id,TODAY)>0?` · <span class="warnt">زيادة ${Math.round(breakOver(u.id,TODAY))}د</span>`:''}</div>`;
@@ -1260,7 +1261,7 @@ function projectCard(u,p){
 function teamToday(u){
  const people=active().filter(x=>x.schedule&&!noAtt(x)&&isScheduled(x,TODAY));
  const rows=people.map(x=>{const a=dayAtt(x,TODAY);let st;
-  if(a.state==='pending')st=`<span class="chip bad">لسه</span>`;else if(onBreak(x.id))st=`<span class="chip">☕ ${brkName(onBreak(x.id).type)} · ${Math.round(brkMins(onBreak(x.id)))}د</span>`;else if(a.state==='late')st=`<span class="chip warn">${fmtTime(a.rec.in)} · متأخر ${fmtDur(a.late)}</span>`;else st=`<span class="chip ok">${fmtTime(a.rec.in)}</span>`;
+  if(a.state==='pending')st=flexAtt(x)?`<span class="chip mut">لسه ما بدأتش</span>`:`<span class="chip bad">لسه</span>`;else if(onBreak(x.id))st=`<span class="chip">☕ ${brkName(onBreak(x.id).type)} · ${Math.round(brkMins(onBreak(x.id)))}د</span>`;else if(a.state==='late')st=`<span class="chip warn">${fmtTime(a.rec.in)} · متأخر ${fmtDur(a.late)}</span>`;else st=`<span class="chip ok">${fmtTime(a.rec.in)}</span>`;
   return `<div class="tt">${av(x.id)}<span class="tt-n">${esc(x.name)}<small>${x.schedule.type==='office'?'مكتب':'أونلاين'}</small></span>${st}${a.state==='pending'?`<button class="btn ghost sm" data-act="pingTo" data-id="${x.id}">رسالة</button>`:''}</div>`}).join('');
  const pending=people.filter(x=>dayAtt(x,TODAY).state==='pending').length,lateN=people.filter(x=>dayAtt(x,TODAY).state==='late').length;
  const review=S.tasks.filter(t=>t.status==='submitted'),lateT=S.tasks.filter(isLate);
@@ -1486,7 +1487,7 @@ function naserPanel(u){
 /* ---------- Yumna's desk: publishing + moderators ---------- */
 const isMod=x=>x.role==='moderator';
 function attChip(x){if(!x.schedule||!isScheduled(x,TODAY))return'<span class="chip">مش يوم شغل</span>';const a=dayAtt(x,TODAY);
- if(a.state==='pending')return'<span class="chip bad">لسه ما بدأتش</span>';if(onBreak(x.id))return`<span class="chip">☕ ${brkName(onBreak(x.id).type)}</span>`;if(a.rec&&a.rec.out)return`<span class="chip">انصرفت ${fmtTime(a.rec.out)}</span>`;if(a.state==='late')return`<span class="chip warn">من ${fmtTime(a.rec.in)} · متأخرة ${fmtDur(a.late)}</span>`;return`<span class="chip ok">من ${fmtTime(a.rec.in)}</span>`}
+ if(a.state==='pending')return flexAtt(x)?'<span class="chip mut">لسه ما بدأتش</span>':'<span class="chip bad">لسه ما بدأتش</span>';if(onBreak(x.id))return`<span class="chip">☕ ${brkName(onBreak(x.id).type)}</span>`;if(a.rec&&a.rec.out)return`<span class="chip">انصرفت ${fmtTime(a.rec.out)}</span>`;if(a.state==='late')return`<span class="chip warn">من ${fmtTime(a.rec.in)} · متأخرة ${fmtDur(a.late)}</span>`;return`<span class="chip ok">من ${fmtTime(a.rec.in)}</span>`}
 let OPENF={};try{OPENF=JSON.parse(localStorage.getItem('s99-hq-folds'))||{}}catch(e){}
 const approver=t=>{const a=U(t.approvedBy);return a.role==='manager'?a.name+' بموافقة أحمد':a.name};
 function digest(){if(S.digestDay===TODAY)return;S.digestDay=TODAY;
@@ -1553,6 +1554,8 @@ function lvl(n){return n<=1?{k:'g',t:'أخضر'}:n===2?{k:'y',t:'أصفر'}:n===
 const chancesLeft=n=>Math.max(0,SC.chances-n);
 /* score & chances: off for now, while the team gets used to the system. Set true to bring it back. */
 const SCORE_ON=false;
+/* moderators work from home: no shift start time, so no lateness */
+const flexAtt=x=>!!x&&x.role==='moderator';
 const noAtt=x=>!!x&&x.id==='naser';
 const scorable=x=>x.active&&x.role!=='admin'&&!noAtt(x);
 const canJudge=(u,x)=>x&&x.id!==u.id&&(isBoss(u)||(u.role==='publisher'&&x.role==='moderator'));
@@ -1746,8 +1749,8 @@ function stateChip(a){switch(a.state){case'ok':return'<span class="chip ok">في
 function teamAtt(u,ym){
  const ppl=active().filter(x=>x.schedule&&!noAtt(x));const adm=isAdmin(u);
  const rows=ppl.map(x=>{const r=monthSummary(x,ym),a=dayAtt(x,TODAY);
-  const today=ym===THIS_M?(a.state==='off'?'<span class="chip mut">مش يومه</span>':a.state==='pending'?'<span class="chip bad">لسه</span>':`<span class="chip ${a.state==='late'?'warn':'ok'}">${fmtTime(a.rec.in)}${a.rec.out?' ← '+fmtTime(a.rec.out):''}</span>${onBreak(x.id)?' <span class="chip">☕ بريك</span>':''}`):'';
-  return `<tr><td><div class="person">${av(x.id)}<span>${esc(x.name)}<small>${x.schedule.type==='office'?'مكتب':'أونلاين'} · ${fmtTime(x.schedule.start)}</small></span></div></td>${ym===THIS_M?`<td>${today}</td>`:''}<td class="num">${r.present} من ${r.schedSoFar}</td><td class="num">${ym===THIS_M&&(S.att[x.id]||{})[TODAY]?activeChip(x,TODAY)+'<br>':''}<span class="muted" style="font-size:12px">متوسط ${r.present?fmtDur(r.active/r.present/60):'—'}</span></td><td class="num">${r.late?`<span class="chip warn">${r.late}</span>`:'—'}</td><td class="num">${r.absent?`<span class="chip bad">${r.absent}</span>`:'—'}</td><td class="num">${r.noOut?`<span class="chip warn">${r.noOut}</span>`:'—'}</td><td class="num">${r.ded?r.ded+' يوم':'—'}</td>${adm?`<td class="num">${x.salary?money(x.salary):'<span class="muted">مش متحدد</span>'}</td><td class="num">${r.amount!=null?(r.amount?money(r.amount):'—'):'—'}</td><td class="num"><b>${x.salary?money(x.salary-(r.amount||0)):'—'}</b></td><td><div class="row"><button class="btn ghost sm" data-act="editSched" data-id="${x.id}">الجدول والمرتب</button><button class="btn ghost sm" data-act="dayLog" data-id="${x.id}">الأيام</button></div></td>`:`<td><button class="btn ghost sm" data-act="dayLog" data-id="${x.id}">الأيام</button></td>`}</tr>`}).join('');
+  const today=ym===THIS_M?(a.state==='off'?'<span class="chip mut">مش يومه</span>':a.state==='pending'?(flexAtt(x)?'<span class="chip mut">لسه ما بدأتش</span>':'<span class="chip bad">لسه</span>'):`<span class="chip ${a.state==='late'?'warn':'ok'}">${fmtTime(a.rec.in)}${a.rec.out?' ← '+fmtTime(a.rec.out):''}</span>${onBreak(x.id)?' <span class="chip">☕ بريك</span>':''}`):'';
+  return `<tr><td><div class="person">${av(x.id)}<span>${esc(x.name)}<small>${flexAtt(x)?'من البيت · من غير ميعاد':(x.schedule.type==='office'?'مكتب':'أونلاين')+' · '+fmtTime(x.schedule.start)}</small></span></div></td>${ym===THIS_M?`<td>${today}</td>`:''}<td class="num">${r.present} من ${r.schedSoFar}</td><td class="num">${ym===THIS_M&&(S.att[x.id]||{})[TODAY]?activeChip(x,TODAY)+'<br>':''}<span class="muted" style="font-size:12px">متوسط ${r.present?fmtDur(r.active/r.present/60):'—'}</span></td><td class="num">${r.late?`<span class="chip warn">${r.late}</span>`:'—'}</td><td class="num">${r.absent?`<span class="chip bad">${r.absent}</span>`:'—'}</td><td class="num">${r.noOut?`<span class="chip warn">${r.noOut}</span>`:'—'}</td><td class="num">${r.ded?r.ded+' يوم':'—'}</td>${adm?`<td class="num">${x.salary?money(x.salary):'<span class="muted">مش متحدد</span>'}</td><td class="num">${r.amount!=null?(r.amount?money(r.amount):'—'):'—'}</td><td class="num"><b>${x.salary?money(x.salary-(r.amount||0)):'—'}</b></td><td><div class="row"><button class="btn ghost sm" data-act="editSched" data-id="${x.id}">الجدول والمرتب</button><button class="btn ghost sm" data-act="dayLog" data-id="${x.id}">الأيام</button></div></td>`:`<td><button class="btn ghost sm" data-act="dayLog" data-id="${x.id}">الأيام</button></td>`}</tr>`}).join('');
  return `<section class="panel"><h3>حضور التيم · ${monthName(ym)}</h3><div class="tbl-wrap"><table><thead><tr><th>الاسم</th>${ym===THIS_M?'<th>النهارده</th>':''}<th>حضر</th><th>وقت فعلي</th><th>تأخير</th><th>غياب</th><th>نسي انصراف</th><th>خصم</th>${adm?'<th>المرتب</th><th>قيمة الخصم</th><th>الصافي</th><th></th>':'<th></th>'}</tr></thead><tbody>${rows}</tbody></table></div>${adm?'<p class="muted" style="margin:0;font-size:12.5px">المرتبات بتظهر ليك انت بس. فاطمة ويمنى بيشوفوا المواعيد والأيام من غير فلوس.</p>':''}</section>`;
 }
 function policyBox(u){
