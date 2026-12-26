@@ -533,6 +533,7 @@ label.inl{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14
 .nz-r.out .nz-k,.nz-r.closed .nz-k{color:var(--bad);font-weight:600}
 .nz-r.past{opacity:.55}
 .err.okmsg{color:var(--ok)}
+@keyframes spin{to{transform:rotate(360deg)}}.icon-btn.spin svg{animation:spin .8s linear infinite}
 .sc-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}.sc-t{width:100%;border-collapse:collapse;font-size:13.5px;min-width:820px}
 .sc-t th{background:rgba(61,155,211,.14);color:var(--text);font-weight:600;text-align:start;padding:8px;white-space:nowrap;border-bottom:1px solid var(--line)}
 .sc-t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}.sc-t tr.late td{background:rgba(230,160,60,.07)}
@@ -1129,6 +1130,7 @@ const IC={
  pings:I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
  activity:I('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
  team:I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>'),
+ refresh:I('<path d="M20 11a8 8 0 0 0-14.9-3.9L3 9.5"/><path d="M3 4v5.5h5.5"/><path d="M4 13a8 8 0 0 0 14.9 3.9L21 14.5"/><path d="M21 20v-5.5h-5.5"/>'),
  bell:I('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
  todos:I('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'),
  board:I('<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>'),
@@ -1201,7 +1203,7 @@ function topbar(u){
  if(a&&a.rec&&!a.rec.out&&onBreak(u.id))chip=`<div class="shift brk"><span>☕ ${brkName(onBreak(u.id).type)}</span><b class="num" data-brkleft>…</b></div>`;
  else if(a&&a.rec&&!a.rec.out)chip=`<div class="shift on" data-trackchip title="وقت الشغل الفعلي النهارده"><span class="dot"></span><span class="lbl">شغال فعلياً</span><b class="num" data-track>${fmtDur(activeSecs(u.id,TODAY)/60)}</b><span class="lbl">من ${fmtDur(targetSecs(u)/60)}</span></div>`;
  else if(a&&a.rec&&a.rec.out)chip=`<div class="shift">انصرفت ${fmtTime(a.rec.out)}</div>`;
- return `<header class="top"><div class="mob-brand"><span class="wm sm">S99</span></div><div class="greet"><b>${esc(u.name)} <span class="handle">@${esc(u.username)}</span></b><small>${esc(u.title)} · ${todayLong}</small></div><div class="top-actions">${chip}<button class="icon-btn" data-act="compose" aria-label="منشن حد"><span class="at">@</span></button><button class="icon-btn" data-act="hey" aria-label="التنبيهات">${IC.bell}${n?`<span class="badge num">${n}</span>`:''}</button>${INSTALLED?'':`<button class="btn ghost sm" data-act="install" title="ضيف أيقونة السيستم على الجهاز">ثبّت التطبيق</button>`}<button class="btn ghost sm" data-act="logout">خروج</button></div></header>`;
+ return `<header class="top"><div class="mob-brand"><span class="wm sm">S99</span></div><div class="greet"><b>${esc(u.name)} <span class="handle">@${esc(u.username)}</span></b><small>${esc(u.title)} · ${todayLong}</small></div><div class="top-actions">${chip}<button class="icon-btn" data-act="refresh" aria-label="تحديث" title="تحديث">${IC.refresh}</button><button class="icon-btn" data-act="compose" aria-label="منشن حد"><span class="at">@</span></button><button class="icon-btn" data-act="hey" aria-label="التنبيهات">${IC.bell}${n?`<span class="badge num">${n}</span>`:''}</button>${INSTALLED?'':`<button class="btn ghost sm" data-act="install" title="ضيف أيقونة السيستم على الجهاز">ثبّت التطبيق</button>`}<button class="btn ghost sm" data-act="logout">خروج</button></div></header>`;
 }
 
 /* ---------- shared bits ---------- */
@@ -1958,6 +1960,7 @@ document.addEventListener('click',e=>{
   case'planOff':case'planAdd':case'planFill':case'planDel':case'planSend':case'planGo':planAct(a,id);break;
   case'month':S.month=id;commit();break;
   case'sendReset':sendReset(id);break;
+  case'refresh':{const b=document.querySelector('[data-act=refresh]');if(b)b.classList.add('spin');if(S.viewAs){reloadAll().then(()=>{const c=document.querySelector('[data-act=refresh]');if(c)c.classList.remove('spin')});break}saveLocal();setTimeout(()=>location.reload(),150);break}
   case'schedJump':{const el=document.getElementById('sc-'+id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});break}
   case'copyCap':{let it=null;Object.values(S.plans||{}).forEach(pl=>(pl.items||[]).forEach(x=>{if(x.id===id)it=x}));if(it&&navigator.clipboard)navigator.clipboard.writeText(it.caption||'').then(()=>toast('اتنسخ الكابشن'),()=>toast('ما اتنسخش'));break}
   case'shootEdit':modal={kind:'shoot',id};render();break;
