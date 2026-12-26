@@ -533,6 +533,7 @@ label.inl{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14
 .nz-r.out .nz-k,.nz-r.closed .nz-k{color:var(--bad);font-weight:600}
 .nz-r.past{opacity:.55}
 .err.okmsg{color:var(--ok)}
+.viewas{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#2a2410;border:1px solid #6b5a1e;color:#f3e3a6;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:13.5px}.viewas .btn{margin-inline-start:auto}
 .pwbox{position:relative;direction:ltr}.pwbox input{padding-inline-end:44px}.pwbox .eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:18px;cursor:pointer;padding:6px;line-height:1}
 .linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:13.5px;cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:3px}.login-form .linkbtn{align-self:center}
 .nz-r{flex-wrap:wrap}.nz-r .nz-a{margin-inline-start:auto;display:flex;gap:6px}.nz-b{padding:3px 10px!important;font-size:12.5px!important}
@@ -806,7 +807,7 @@ function emptyState(){const s=seed();return Object.assign(s,{users:[],projects:[
 function lkey(){return 's99hq-local-'+(S.user||'_')}
 function saveLocal(){try{const o={};LOCAL_KEYS.forEach(k=>o[k]=S[k]);localStorage.setItem(lkey(),JSON.stringify(o))}catch(e){}}
 function loadLocal(){try{const o=JSON.parse(localStorage.getItem(lkey())||'{}');LOCAL_KEYS.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]})}catch(e){}}
-function save(){saveLocal();if(READY){clearTimeout(syncT);syncT=setTimeout(sync,350)}}
+function save(){if(S.viewAs)return;saveLocal();if(READY){clearTimeout(syncT);syncT=setTimeout(sync,350)}}
 
 /* ---------- read everything this person may see ---------- */
 async function fetchAll(){
@@ -1381,7 +1382,7 @@ function applyNaser(days,at){
 }
 function resetsBox(u){if(!isBoss(u)||!(S.resets||[]).length)return'';
  return (S.resets||[]).filter(r=>r.uid&&(U(r.uid).role!=='admin'||isAdmin(u))).map(r=>`<div class="alert" style="--c:var(--accent)">${av(r.uid)}<div class="txt">${esc(U(r.uid).name)} نسي كلمة السر<small dir="ltr" style="unicode-bidi:plaintext">+${esc(r.phone)}</small><small>${r.status==='sent'?'الكود اتبعت · لو موصلش ابعته تاني':'مستني الكود'}</small></div><button class="btn primary sm" data-act="sendReset" data-id="${r.id}">${r.status==='sent'?'ابعت تاني':'ابعت الكود واتساب'}</button></div>`).join('')}
-async function sendReset(id){const r=(S.resets||[]).find(x=>x.id===id);const w=window.open('about:blank','_blank');
+async function sendReset(id){if(S.viewAs){toast('ده عرض بس');return}const r=(S.resets||[]).find(x=>x.id===id);const w=window.open('about:blank','_blank');
  const{data,error}=await sb.rpc('issue_reset_code',{p_id:id});
  if(error){if(w)w.close();toast(/only the admin/.test(error.message)?'ده حساب أحمد، هو بس اللي يغيّره':'ما اتعملش الكود، جرّب تاني');return}
  const txt=`أهلاً ${data.name}، ده كود تغيير كلمة السر في S99 HQ: ${data.code}\nصالح لمدة نص ساعة. افتح team.s99marketing.com ← نسيت كلمة السر ← وصلني الكود.\nاسم المستخدم: ${data.username}`;
@@ -1389,7 +1390,7 @@ async function sendReset(id){const r=(S.resets||[]).find(x=>x.id===id);const w=w
  if(w)w.location=url;else location.href=url;
  if(r)r.status='sent';log('بعت كود تغيير كلمة السر لـ'+data.name,HQID);save();render()}
 const naserApi=()=>(S.policy&&S.policy.naserApi)||'';
-async function naserCall(body){const api=naserApi();if(!api)throw new Error('noapi');const{data}=await sb.auth.getSession();const token=data.session&&data.session.access_token;
+async function naserCall(body){if(S.viewAs&&body.action!=='read')throw new Error('viewas');const api=naserApi();if(!api)throw new Error('noapi');const{data}=await sb.auth.getSession();const token=data.session&&data.session.access_token;
  const r=await fetch(api,{method:'POST',redirect:'follow',body:JSON.stringify(Object.assign({},body,{token}))});return r.json()}
 let naserBusy=false;
 async function syncNaser(){
@@ -1694,7 +1695,7 @@ function policyBox(u){
 
 /* ---------- team (admin) ---------- */
 VIEWS.team=u=>{
- const rows=S.users.map(x=>`<tr class="${x.active?'':'off'}"><td><div class="person">${av(x.id)}<span>${esc(x.name)}<small>${esc(x.title)}</small></span></div></td><td><span class="handle">@${esc(x.username)}</span><br><small dir="ltr" style="unicode-bidi:plaintext;color:var(--muted)">${(S.phones||{})[x.id]?'+'+esc(S.phones[x.id]):''}</small> <button class="linkbtn" data-act="addPhone" data-id="${x.id}">${(S.phones||{})[x.id]?'تعديل الرقم':'ضيف رقم'}</button></td><td>${x.id===u.id?`<span class="chip">${ROLES[x.role].label}</span>`:`<select class="role-sel" data-change="role" data-id="${x.id}" aria-label="صلاحية ${esc(x.name)}">${Object.entries(ROLES).map(([k,r])=>`<option value="${k}" ${x.role===k?'selected':''}>${r.label}</option>`).join('')}</select>`}</td><td class="num">${myProjects(x).length}</td><td>${x.active?'<span class="chip ok">شغال</span>':'<span class="chip mut">موقوف</span>'}</td><td><div class="row">${x.id===u.id?'':`${x.schedule?`<button class="btn ghost sm" data-act="editSched" data-id="${x.id}">الجدول والمرتب</button>`:''}<button class="btn ghost sm" data-act="toggleUser" data-id="${x.id}">${x.active?'إيقاف':'تفعيل'}</button><button class="btn ghost sm" data-act="resetPw" data-id="${x.id}">باسورد</button><button class="btn ghost sm badb" data-act="delUser" data-id="${x.id}">حذف</button>`}</div></td></tr>`).join('');
+ const rows=S.users.map(x=>`<tr class="${x.active?'':'off'}"><td><div class="person">${av(x.id)}<span>${esc(x.name)}<small>${esc(x.title)}</small></span></div></td><td><span class="handle">@${esc(x.username)}</span><br><small dir="ltr" style="unicode-bidi:plaintext;color:var(--muted)">${(S.phones||{})[x.id]?'+'+esc(S.phones[x.id]):''}</small> ${x.active&&x.role!=='admin'?`<button class="linkbtn" data-act="viewAs" data-id="${x.id}" style="margin-inline-end:10px">👁 شوف حسابه</button>`:''}<button class="linkbtn" data-act="addPhone" data-id="${x.id}">${(S.phones||{})[x.id]?'تعديل الرقم':'ضيف رقم'}</button></td><td>${x.id===u.id?`<span class="chip">${ROLES[x.role].label}</span>`:`<select class="role-sel" data-change="role" data-id="${x.id}" aria-label="صلاحية ${esc(x.name)}">${Object.entries(ROLES).map(([k,r])=>`<option value="${k}" ${x.role===k?'selected':''}>${r.label}</option>`).join('')}</select>`}</td><td class="num">${myProjects(x).length}</td><td>${x.active?'<span class="chip ok">شغال</span>':'<span class="chip mut">موقوف</span>'}</td><td><div class="row">${x.id===u.id?'':`${x.schedule?`<button class="btn ghost sm" data-act="editSched" data-id="${x.id}">الجدول والمرتب</button>`:''}<button class="btn ghost sm" data-act="toggleUser" data-id="${x.id}">${x.active?'إيقاف':'تفعيل'}</button><button class="btn ghost sm" data-act="resetPw" data-id="${x.id}">باسورد</button><button class="btn ghost sm badb" data-act="delUser" data-id="${x.id}">حذف</button>`}</div></td></tr>`).join('');
  return `<div class="page-head"><div><h2>الحسابات والصلاحيات</h2><p>إنت بس اللي بتشوف الصفحة دي.</p></div></div>
  ${S.users.some(x=>!x.active)?`<section class="panel" style="border-color:var(--accent)"><h3>مستنيين التفعيل</h3>${S.users.filter(x=>!x.active).map(x=>{const h=hintFor(x.username);return `<div class="sl-row">${av(x.id)}<div class="sl-m"><b>${esc(x.name)} <span class="handle">@${esc(x.username)}</span></b><small>${h?`هيتفعّل كـ ${esc(h.title)} وينضاف لـ ${h.projects.length} مشروع`:'هيتفعّل كـ "تيم". حدد صلاحيته ومشاريعه بعد التفعيل.'}</small></div><button class="btn primary sm" data-act="toggleUser" data-id="${x.id}">فعّل</button></div>`}).join('')}</section>`:''}
  ${resetsBox(u)?`<section class="panel"><h3>طلبات نسيان كلمة السر</h3><div class="alerts">${resetsBox(u)}</div></section>`:''}
@@ -1838,16 +1839,21 @@ function renderModal(){
 
 /* ---------- render ---------- */
 function render(){
+ const real=S.user,va=S.viewAs&&real&&U(real)&&isAdmin(U(real))&&S.users.find(x=>x.id===S.viewAs&&x.active)?S.viewAs:null;
+ if(S.viewAs&&!va)S.viewAs=null;
+ if(va)S.user=va;
+ try{renderInner(va)}finally{if(va)S.user=real}
+}
+function renderInner(va){
  const app=document.getElementById('app');
  if(S.user&&!S.users.find(u=>u.id===S.user&&u.active))S.user=null;
  if(!S.user||S.loading){app.innerHTML=loginView();renderModal();return}
  const u=me();
  if(!VIEWS[S.view]||(S.view==='team'&&!isAdmin(u))||((S.view==='activity'||S.view==='desk'||S.view==='score')&&!seesAll(u))||(S.view==='contentcal'&&!(seesAll(u)||u.canPlan)))S.view='home';
- if(!modal){const dm=(S.directs||[]).find(d=>d.to===u.id&&!d.readAt);if(dm)modal={kind:'dmShow',id:dm.id}}
+ if(!modal&&!va){const dm=(S.directs||[]).find(d=>d.to===u.id&&!d.readAt);if(dm)modal={kind:'dmShow',id:dm.id}}
  if((S.view==='sales'&&!(isMod(u)||isBoss(u)))||(S.view==='pages'&&!(isMod(u)||seesAll(u))))S.view='home';
- if(u.id==='yumna')digest();
- salesChecks(u);
- app.innerHTML=`<div class="shell">${sidebar(u)}<main class="main">${topbar(u)}<div class="idle-banner" data-idlebanner ${tracking()&&idle?'':'hidden'}>التايمر واقف علشان مفيش حركة من 3 دقايق. حرّك الماوس وكمّل.</div><div class="page">${VIEWS[S.view](u)}</div></main>${bottomNav(u)}</div>`;
+ if(!va){if(u.id==='yumna')digest();salesChecks(u)}
+ app.innerHTML=`<div class="shell">${sidebar(u)}<main class="main">${va?`<div class="viewas">👁 بتشوف السيستم زي ما <b>${esc(u.name)}</b> شايفه (${esc(u.title||u.role)}). ده عرض بس، أي حاجة تعملها هنا ما بتتحفظش.<button class="btn primary sm" data-act="viewAsExit">رجوع لحسابي</button></div>`:''}${topbar(u)}<div class="idle-banner" data-idlebanner ${tracking()&&idle?'':'hidden'}>التايمر واقف علشان مفيش حركة من 3 دقايق. حرّك الماوس وكمّل.</div><div class="page">${VIEWS[S.view](u)}</div></main>${bottomNav(u)}</div>`;
  const st=document.getElementById('stream');if(st)st.scrollTop=st.scrollHeight;
  renderModal();paintTrack();
 }
@@ -1872,7 +1878,9 @@ document.addEventListener('click',e=>{
   case'planOff':case'planAdd':case'planFill':case'planDel':case'planSend':case'planGo':planAct(a,id);break;
   case'month':S.month=id;commit();break;
   case'sendReset':sendReset(id);break;
-  case'addPhone':{const cur=(S.phones||{})[id]||'';const v=prompt('رقم موبايل '+U(id).name+' (واتساب):',cur?'+'+cur:'');if(v==null)break;const d=v.replace(/\D/g,'');if(d.length<8){toast('الرقم مش مظبوط');break}const ph=d.startsWith('00')?d.slice(2):(d.startsWith('0')&&d.length===11?'20'+d.slice(1):d);sb.from('phones').upsert({user_id:UID(id),phone:ph}).then(({error})=>{if(error)toast('ما اتحفظش');else{S.phones[id]=ph;toast('اتحفظ الرقم');render()}});break}
+  case'viewAs':S.viewAs=id;S.viewSaved=S.view;S.view='home';modal=null;window.scrollTo(0,0);render();break;
+  case'viewAsExit':S.viewAs=null;S.view=S.viewSaved||'team';modal=null;reloadAll();break;
+  case'addPhone':{if(S.viewAs){toast('ده عرض بس');break}const cur=(S.phones||{})[id]||'';const v=prompt('رقم موبايل '+U(id).name+' (واتساب):',cur?'+'+cur:'');if(v==null)break;const d=v.replace(/\D/g,'');if(d.length<8){toast('الرقم مش مظبوط');break}const ph=d.startsWith('00')?d.slice(2):(d.startsWith('0')&&d.length===11?'20'+d.slice(1):d);sb.from('phones').upsert({user_id:UID(id),phone:ph}).then(({error})=>{if(error)toast('ما اتحفظش');else{S.phones[id]=ph;toast('اتحفظ الرقم');render()}});break}
   case'naserBookOpen':modal={kind:'nbook'};render();break;
   case'naserBookGo':{const d=val('nb-d'),p=val('nb-p').trim();if(!d||!p){toast('اختار اليوم والمكان');break}const f=!!modal.taken&&modal.date===d;modal=null;render();naserBook(d,p,f);break}
   case'naserCancel':if(confirm('إلغاء تصوير يوم '+fmtDay(id)+'؟ هيتشال من الـ10 ويتكتب في الشيت إنه اتلغى.'))naserAct('cancel',id);break;
