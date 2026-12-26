@@ -533,6 +533,11 @@ label.inl{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14
 .nz-r.out .nz-k,.nz-r.closed .nz-k{color:var(--bad);font-weight:600}
 .nz-r.past{opacity:.55}
 .err.okmsg{color:var(--ok)}
+.shoot{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;background:rgba(255,255,255,.02)}.shoot.today{border-color:var(--accent)}
+.shoot header{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.sh-place{font-size:15px;margin-top:2px}.sh-act{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sh-body{margin-top:10px;display:grid;gap:8px}.sh-r{display:grid;grid-template-columns:130px 1fr;gap:10px;font-size:14px}.sh-r>span{color:var(--muted)}.sh-r a{color:var(--accent)}
+.sh-empty{margin:10px 0 0;font-size:13.5px}.sh-eq{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.sh-eq textarea{width:100%}
+@media(max-width:560px){.sh-r{grid-template-columns:1fr;gap:2px}}
 .viewas{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#2a2410;border:1px solid #6b5a1e;color:#f3e3a6;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:13.5px}.viewas .btn{margin-inline-start:auto}
 .pwbox{position:relative;direction:ltr}.pwbox input{padding-inline-end:44px}.pwbox .eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:18px;cursor:pointer;padding:6px;line-height:1}
 .linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:13.5px;cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:3px}.login-form .linkbtn{align-self:center}
@@ -812,7 +817,7 @@ function save(){if(S.viewAs)return;saveLocal();if(READY){clearTimeout(syncT);syn
 /* ---------- read everything this person may see ---------- */
 async function fetchAll(){
  const q=(t,f)=>{let x=sb.from(t).select('*');return f?f(x):x};
- const names=['profiles','salaries','projects','project_members','tasks','task_comments','notifications','messages','message_comments','chats','events','docs','pings','activity_log','policy','attendance','breaks','plans','plan_items','strikes','manual_deductions','directs','leads','reports','report_comments','password_resets','phones'];
+ const names=['profiles','salaries','projects','project_members','tasks','task_comments','notifications','messages','message_comments','chats','events','docs','pings','activity_log','policy','attendance','breaks','plans','plan_items','strikes','manual_deductions','directs','leads','reports','report_comments','password_resets','phones','shoot_days'];
  const since=ymd(new Date(T0.getFullYear(),T0.getMonth()-2,1));
  const reqs={tasks:x=>x.order('due_date',{ascending:false}).limit(1000),notifications:x=>x.order('created_at',{ascending:false}).limit(300),activity_log:x=>x.order('id',{ascending:false}).limit(300),chats:x=>x.order('created_at',{ascending:false}).limit(1000),pings:x=>x.order('created_at',{ascending:false}).limit(1000),attendance:x=>x.gte('day',since),breaks:x=>x.gte('day',since),leads:x=>x.order('day',{ascending:false}).limit(1000)};
  const res=await Promise.all(names.map(n=>q(n,reqs[n])));
@@ -848,6 +853,7 @@ function applyData(D){
  S.reports=D.reports.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(r=>({id:r.id,by:UN(r.by_user),pid:r.project_id,type:r.type,text:r.body,imgs:r.images||[],day:DAYOF(r.created_at),at:fmtTime(HM(r.created_at)),status:r.status,doneBy:UN(r.done_by),comments:rc[r.id]||[]}));
  S.problems=[];
  S.resets=(D.password_resets||[]).filter(r=>(r.status==='pending'||r.status==='sent')&&Date.now()-Date.parse(r.created_at)<864e5).map(r=>({id:r.id,uid:UN(r.user_id),phone:r.phone,status:r.status,at:fmtTime(HM(r.created_at)),day:DAYOF(r.created_at),exp:r.expires_at}));
+ S.shoots={};(D.shoot_days||[]).forEach(x=>{S.shoots[x.day]={day:x.day,pid:x.project_id,place:x.place||'',call:x.call_time?x.call_time.slice(0,5):'',office:x.office_time?x.office_time.slice(0,5):'',loc:x.location_url||'',dir:x.direction||'',mood:x.moodboard_url||'',plan:x.plan||'',equip:x.equipment||'',seen:x.seen_at,by:UN(x.updated_by),at:x.updated_at}});
  S.phones={};(D.phones||[]).forEach(p=>{const k=UN(p.user_id);if(k)S.phones[k]=p.phone});
 }
 
@@ -944,7 +950,7 @@ async function startSession(session){
  }catch(e){console.warn(e);S.loading=false;loginErr='مشكلة في الاتصال بالسيرفر ('+String(e&&e.message||e).slice(0,80)+'). جرّب تاني.';render()}
 }
 let LIVE=null;
-function subscribeLive(){if(LIVE)return;LIVE=sb.channel('hq');['notifications','chats','pings','tasks','attendance','breaks','directs','reports','leads','strikes','plan_items','password_resets'].forEach(t=>LIVE.on('postgres_changes',{event:'*',schema:'public',table:t},scheduleReload));LIVE.subscribe();setInterval(()=>{if(document.visibilityState==='visible')scheduleReload()},60000)}
+function subscribeLive(){if(LIVE)return;LIVE=sb.channel('hq');['notifications','chats','pings','tasks','attendance','breaks','directs','reports','leads','strikes','plan_items','password_resets','shoot_days'].forEach(t=>LIVE.on('postgres_changes',{event:'*',schema:'public',table:t},scheduleReload));LIVE.subscribe();setInterval(()=>{if(document.visibilityState==='visible')scheduleReload()},60000)}
 async function signIn(un,pw){const{data,error}=await sb.auth.signInWithPassword({email:un.toLowerCase().trim()+'@'+EMAIL_DOM,password:pw});if(error)throw error;return data.session}
 async function signUp(name,un,pw,phone){const{data,error}=await sb.auth.signUp({email:un.toLowerCase().trim()+'@'+EMAIL_DOM,password:pw,options:{data:{name,phone}}});if(error)throw error;return data.session}
 async function signOut(){try{if(LIVE){sb.removeChannel(LIVE);LIVE=null}await sb.auth.signOut()}catch(e){}READY=false;S=emptyState();PENDING=null;render()}
@@ -1027,7 +1033,7 @@ function addComment(arr,text){arr.push({by:S.user,text,at:fmtTime(nowHM())})}
 /* ---------- attendance engine ---------- */
 const isScheduled=(u,d)=>isScheduledRaw(u.schedule,d);
 function dayAtt(u,d){
- const s=u.schedule;if(!s)return{state:'none'};
+ const s=u.schedule;if(!s||noAtt(u))return{state:'none'};
  const rec=(S.att[u.id]||{})[d],sched=isScheduled(u,d),pol=S.policy;
  if(!rec){if(!sched)return{state:'off'};if(S.liveFrom&&d<S.liveFrom)return{state:'off'};if(d<TODAY)return{state:'absent',ded:pol.absence};if(d===TODAY)return{state:'pending'};return{state:'future'}}
  const late=Math.max(0,mins(rec.in)-mins(s.start));
@@ -1122,8 +1128,8 @@ const IC={
  docs:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'),
  back:I('<path d="M9 6l6 6-6 6"/>')
 };
-function mainNav(u){const n=[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']];if(seesAll(u)){n.splice(1,0,['desk','النشر والمودريتورز'],['pages','تقارير الصفحات']);n.push(['score','السكور'])}if(isBoss(u))n.splice(3,0,['sales','السيلز']);if(isMod(u))n.splice(1,0,['pages','صفحاتي'],['sales','السيلز']);if(seesAll(u)||u.canPlan)n.splice(seesAll(u)?3:1,0,['contentcal','كالندر المحتوى']);if(seesAll(u))n.push(['activity','النشاط']);if(isAdmin(u))n.push(['team','الحسابات']);return n}
-function bottomItems(u){return isAdmin(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['team','الحسابات']]:u.role==='publisher'?[['home','الرئيسية'],['desk','النشر'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل']]:isMod(u)?[['home','الرئيسية'],['pages','صفحاتي'],['sales','السيلز'],['mine','تاسكاتي'],['att','الحضور']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']]}
+function mainNav(u){const n=noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']];if(seesAll(u)){n.splice(1,0,['desk','النشر والمودريتورز'],['pages','تقارير الصفحات']);n.push(['score','السكور'])}if(isBoss(u))n.splice(3,0,['sales','السيلز']);if(isMod(u))n.splice(1,0,['pages','صفحاتي'],['sales','السيلز']);if(seesAll(u)||u.canPlan)n.splice(seesAll(u)?3:1,0,['contentcal','كالندر المحتوى']);if(seesAll(u))n.push(['activity','النشاط']);if(isAdmin(u))n.push(['team','الحسابات']);return n}
+function bottomItems(u){return noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:isAdmin(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['team','الحسابات']]:u.role==='publisher'?[['home','الرئيسية'],['desk','النشر'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل']]:isMod(u)?[['home','الرئيسية'],['pages','صفحاتي'],['sales','السيلز'],['mine','تاسكاتي'],['att','الحضور']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']]}
 
 /* ---------- login ---------- */
 const ART=`<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="g" cx="78%" cy="22%" r="60%"><stop offset="0" stop-color="#16324a"/><stop offset="1" stop-color="#0A0C10"/></radialGradient></defs><rect width="1200" height="800" fill="url(#g)"/><circle cx="930" cy="170" r="62" fill="#DCE6EE" opacity=".9"/><circle cx="954" cy="156" r="62" fill="#122a3e" opacity=".55"/><path d="M0 640 L170 470 L280 560 L430 380 L600 590 L720 500 L860 610 L1010 430 L1200 600 V800 H0Z" fill="#11202d"/><path d="M0 700 L220 560 L380 660 L540 520 L700 690 L880 560 L1050 680 L1200 610 V800 H0Z" fill="#0d151d"/></svg>`;
@@ -1176,7 +1182,7 @@ function sidebar(u){
  <nav>${nav.map(([k,l])=>`<button class="nav-btn ${on(k)}" data-act="nav" data-id="${k}">${IC[k]}<span>${l}</span></button>`).join('')}${isAdmin(u)?`<a class="nav-btn" style="text-decoration:none" href="https://claude.ai/artifact/9mKp5AM6q7NLzoTbsTA92j" target="_blank" rel="noopener">${IC.activity}<span>الماليات والأرباح ↗</span></a>`:''}</nav>
  <div class="side-sec">المشاريع</div>
  <nav class="proj-nav">${projs.map(p=>`<button class="nav-btn ${S.view==='project'&&S.pid===p.id?'on':''}" data-act="openProject" data-id="${p.id}">${plogo(p,'sm')}<span>${esc(p.name)}</span></button>`).join('')}</nav>
- <div class="side-foot"><span>نسخة التجهيز: العملاء والتيم الحقيقيين.<br>team.s99marketing.com</span><button class="btn ghost sm" data-act="reset">رجّع البيانات الأساسية</button></div></aside>`;
+ <div class="side-foot"><span>team.s99marketing.com</span></div></aside>`;
 }
 function bottomNav(u){return `<nav class="bnav">${bottomItems(u).map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-id="${k}">${IC[k]}<span>${l}</span></button>`).join('')}</nav>`}
 function topbar(u){
@@ -1204,7 +1210,8 @@ const cmtList=arr=>`<div class="cmts">${arr.map(c=>`<div class="cmt">${av(c.by)}
 const VIEWS={};
 VIEWS.home=u=>{
  let html='';
- if(u.schedule){
+ if(noAtt(u))html+=shootHome(u);
+ if(u.schedule&&!noAtt(u)){
   const a=dayAtt(u,TODAY),s=u.schedule;
   let body='';
   if(a.state==='off')body=`<div class="ci-state">النهارده مش يوم شغلك. يومك الجاي: <b>${nextWorkDay(u)}</b></div>`;
@@ -1380,6 +1387,28 @@ function applyNaser(days,at){
  const u=S.users.find(x=>x.id==='naser');
  if(u&&u.schedule&&u.schedule.mode==='dates'){const dates={};Object.entries(days).forEach(([d,x])=>{if(x.kind==='s99'||x.kind==='busy')(dates[d.slice(0,7)]=dates[d.slice(0,7)]||[]).push(d)});u.schedule.dates=dates}
 }
+/* ---------- shoot days (Naser) ---------- */
+const shootOf=d=>(S.shoots||{})[d]||null;
+const shootFilled=x=>!!x&&!!(x.call||x.office||x.loc||x.dir||x.mood||x.plan);
+const linkOr=(u,t)=>u?`<a href="${esc(/^https?:\/\//.test(u)?u:'https://'+u)}" target="_blank" rel="noopener">${t}</a>`:'';
+function shootCard(d,x,u,full){const sd=shootOf(d)||{},place=(sd.pid&&P(sd.pid)?P(sd.pid).name:'')||sd.place||x.place||'';
+ const can=seesAll(u),isN=noAtt(u),row=(k,v)=>v?`<div class="sh-r"><span>${k}</span><div>${v}</div></div>`:'';
+ return `<article class="shoot${d===TODAY?' today':''}"><header><div><b>${fmtDay(d)}</b>${d===TODAY?' <span class="chip ok">النهارده</span>':''}<div class="sh-place">${esc(place)}${x.n?` <small class="num">· يوم ${x.n} من 10</small>`:''}</div></div>
+  <div class="sh-act">${can?`<button class="btn ghost sm" data-act="shootEdit" data-id="${d}">${shootFilled(sd)?'تعديل التفاصيل':'+ التفاصيل'}</button>`:''}${sd.seen?`<span class="chip ok">ناصر شاف ✓</span>`:shootFilled(sd)?'<span class="chip warn">لسه ما شافش</span>':''}</div></header>
+  ${shootFilled(sd)?`<div class="sh-body">${row('ميعاد التصوير',sd.call?fmtTime(sd.call):'')}${row('المقابلة في المكتب',sd.office?fmtTime(sd.office):'')}${row('اللوكيشن',linkOr(sd.loc,'افتح على الخريطة'))}${row('الدايركشن',sd.dir?esc(sd.dir).replace(/\n/g,'<br>'):'')}${row('المود بورد',linkOr(sd.mood,'افتح المود بورد'))}${row('جدول اليوم',sd.plan?esc(sd.plan).replace(/\n/g,'<br>'):'')}</div>`:`<p class="muted sh-empty">${can?'لسه ما اتحطش تفاصيل لليوم ده.':'التفاصيل لسه هتتحط.'}</p>`}
+  ${full&&(can||(isN&&shootOf(d)))?`<div class="sh-eq"><label for="eq-${d}">المعدات اللي محتاجها من المكتب</label><textarea id="eq-${d}" rows="2" placeholder="مثلًا: لايت 2، جيمبال، مايك…">${esc(sd.equip||'')}</textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" data-act="shootEquip" data-id="${d}">احفظ المعدات</button>${isN&&shootFilled(sd)&&!sd.seen?`<button class="btn primary sm" data-act="shootSeen" data-id="${d}">شفت التفاصيل ✓</button>`:''}</div></div>`:sd.equip?`<div class="sh-r"><span>المعدات</span><div>${esc(sd.equip).replace(/\n/g,'<br>')}</div></div>`:''}
+ </article>`}
+function shootHome(u){if(!S.naser)return'';
+ const ds=Object.entries(S.naser.days).filter(([d,x])=>x.kind==='s99'&&d>=TODAY).sort((a,b)=>a[0].localeCompare(b[0]));
+ const c=naserCycle();
+ return `<section class="panel"><h3>أيام التصوير الجاية <span class="cnt">${ds.length}</span>${c?`<span class="cnt" style="margin-inline-start:auto">الدورة دي: ${c.done} اتصوّر · ${c.booked} محجوز · ${c.left} فاضل من 10</span>`:''}</h3>
+ ${ds.length?ds.map(([d,x])=>shootCard(d,x,u,true)).join(''):'<p class="muted">مفيش تصوير محجوز لسه. أول ما يتحجز يوم هيظهرلك هنا بتفاصيله.</p>'}</section>`}
+async function shootSave(d,patch,msg){if(S.viewAs){toast('ده عرض بس');return}
+ if(!shootOf(d)&&!seesAll(me())){toast('استنى لما التفاصيل تتحط الأول، أو ابعت المعدات في الرسايل');return false}
+ const ex=shootOf(d);const row=Object.assign({day:d},patch);
+ const r=ex?await sb.from('shoot_days').update(patch).eq('day',d):await sb.from('shoot_days').insert(row);
+ if(r.error){toast(/only managers/.test(r.error.message)?'التفاصيل دي لأحمد وفاطمة ويمنى بس':'ما اتحفظش، جرّب تاني');return false}
+ toast(msg);await reloadAll();return true}
 function resetsBox(u){if(!isBoss(u)||!(S.resets||[]).length)return'';
  return (S.resets||[]).filter(r=>r.uid&&(U(r.uid).role!=='admin'||isAdmin(u))).map(r=>`<div class="alert" style="--c:var(--accent)">${av(r.uid)}<div class="txt">${esc(U(r.uid).name)} نسي كلمة السر<small dir="ltr" style="unicode-bidi:plaintext">+${esc(r.phone)}</small><small>${r.status==='sent'?'الكود اتبعت · لو موصلش ابعته تاني':'مستني الكود'}</small></div><button class="btn primary sm" data-act="sendReset" data-id="${r.id}">${r.status==='sent'?'ابعت تاني':'ابعت الكود واتساب'}</button></div>`).join('')}
 async function sendReset(id){if(S.viewAs){toast('ده عرض بس');return}const r=(S.resets||[]).find(x=>x.id===id);const w=window.open('about:blank','_blank');
@@ -1432,8 +1461,8 @@ function naserPanel(u){
  const can=isBoss(u)&&naserApi(),c=naserCycle();
  const row=(d,x)=>{const past=d<TODAY;let k=NK[x.kind],cls=x.kind;
   if(x.kind==='s99'){cls+=x.done?' done':past?' unconf':'';k=x.done?'✓ اتصور':past?'محتاج تأكيد':'محجوز'}
-  const btns=!can||x.kind!=='s99'?'':x.done?`<button class="btn ghost sm nz-b" data-act="naserUndo" data-id="${d}" title="رجّعه محجوز">رجوع</button>`
-   :`<button class="btn primary sm nz-b" data-act="naserDone" data-id="${d}">✓ اتصور</button><button class="btn ghost sm nz-b" data-act="naserSwitchOpen" data-id="${d}">غيّر اليوم</button><button class="btn ghost sm nz-b" data-act="naserCancel" data-id="${d}">إلغاء</button>`;
+  const btns=!can&&seesAll(u)&&x.kind==='s99'&&!x.done&&d>=TODAY?`<button class="btn ghost sm nz-b" data-act="shootEdit" data-id="${d}">${shootFilled(shootOf(d))?'التفاصيل':'+ التفاصيل'}</button>`:!can||x.kind!=='s99'?'':x.done?`<button class="btn ghost sm nz-b" data-act="naserUndo" data-id="${d}" title="رجّعه محجوز">رجوع</button>`
+   :`<button class="btn ghost sm nz-b" data-act="shootEdit" data-id="${d}">${shootFilled(shootOf(d))?(shootOf(d).seen?'التفاصيل ✓':'التفاصيل'):'+ التفاصيل'}</button><button class="btn primary sm nz-b" data-act="naserDone" data-id="${d}">✓ اتصور</button><button class="btn ghost sm nz-b" data-act="naserSwitchOpen" data-id="${d}">غيّر اليوم</button><button class="btn ghost sm nz-b" data-act="naserCancel" data-id="${d}">إلغاء</button>`;
   return `<div class="nz-r ${cls}${past&&x.kind!=='s99'?' past':''}"><span class="nz-d">${fmtDay(d)}</span><span class="nz-k">${k}${x.place?` · ${esc(x.place)}`:''}${x.who?` <small>(${esc(x.who)})</small>`:''}${x.n?` <small class="num">يوم ${x.n}</small>`:''}${x.st&&x.kind!=='s99'?`<small class="muted"> ${esc(x.st)}</small>`:x.done&&x.st?`<small class="muted"> ${esc(x.st.replace(/^تم\s*·?\s*/,''))}</small>`:''}</span><span class="nz-a">${btns}</span></div>`};
  const head=c?`<div class="nz-sum"><div><b class="num">${c.done}</b><small>اتصوّر</small></div><div><b class="num">${c.booked}</b><small>محجوز</small></div><div><b class="num">${c.left}</b><small>فاضل</small></div><p>الـ10 أيام الحالية: من ${fmtDay(c.from)}${c.unconf.length?` · <span style="color:var(--warn)">${c.unconf.length} يوم عدّى ومحتاج تأكيد</span>`:''}</p></div>`:'';
  const from=ymd(new Date(T0.getFullYear(),T0.getMonth()-1,1)),list=Object.entries(S.naser.days).filter(([d,x])=>d>=(c?c.from:from)||(x.kind==='s99'&&!x.done&&d>=from)).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -1511,7 +1540,8 @@ const strikesOf=(uid,ym)=>(S.strikes||[]).filter(x=>x.uid===uid&&x.day.slice(0,7
 const dedsOf=(uid,ym)=>(S.deds||[]).filter(x=>x.uid===uid&&x.day.slice(0,7)===(ym||THIS_M));
 function lvl(n){return n<=1?{k:'g',t:'أخضر'}:n===2?{k:'y',t:'أصفر'}:n===3?{k:'o',t:'برتقالي'}:{k:'r',t:'أحمر · السكور اتحرق'}}
 const chancesLeft=n=>Math.max(0,SC.chances-n);
-const scorable=x=>x.active&&x.role!=='admin';
+const noAtt=x=>!!x&&x.id==='naser';
+const scorable=x=>x.active&&x.role!=='admin'&&!noAtt(x);
 const canJudge=(u,x)=>x&&x.id!==u.id&&(isBoss(u)||(u.role==='publisher'&&x.role==='moderator'));
 function scoreOf(x,ym){ym=ym||THIS_M;
  const ms=x.schedule?monthSummary(x,ym):{late:0,absent:0};
@@ -1803,8 +1833,20 @@ function renderModal(){
  const u=me(),k=modal.kind;
  const tg=active().filter(x=>canJudge(u,x));const sel=(id)=>`<select id="${id}">${tg.map(x=>`<option value="${x.id}" ${x.id===modal.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
  const M={
-  nswitch:()=>{const x=naserDay(modal.id)||{};return sheet('غيّر يوم التصوير',`<p style="margin:0 0 10px">${esc(x.place||'')} · كان ${fmtDay(modal.id)}</p><label for="ns-d">اليوم الجديد</label><input id="ns-d" type="date" min="${TODAY}"><p class="muted" style="font-size:13px;margin:10px 0 0">اليوم القديم بيتكتب في الشيت "اتغيّر" وما بيتحسبش، والجديد ياخد مكانه في الـ10.</p>`,`<button class="btn primary" data-act="naserSwitchGo">غيّر</button>`)},
-  nbook:()=>{const ps=S.projects.filter(p=>!p.internal);return sheet('احجز يوم تصوير لناصر',`<div class="fgrid"><div><label for="nb-d">اليوم</label><input id="nb-d" type="date" value="${modal.date||TMRW}" min="${TODAY}"></div><div><label for="nb-p">فين / لمين</label><input id="nb-p" list="nb-l" value="${esc(modal.place||'')}" placeholder="اسم العميل"><datalist id="nb-l">${ps.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist></div></div>${modal.taken?`<p class="chip warn" style="margin:12px 0 0;display:block">اليوم ده مكتوب فيه في الشيت: ${esc(modal.taken)}</p>`:''}<p class="muted" style="font-size:13px;margin:10px 0 0">هيتكتب في شيت ناصر على طول، ويتحسب يوم S99 من الـ10.</p>`,`<button class="btn primary" data-act="naserBookGo">${modal.taken?'احجز برضه واكتب فوقه':'احجز'}</button>`)},
+  shoot:()=>{const d=modal.id,sd=shootOf(d)||{},x=(S.naser&&S.naser.days[d])||{},ps=S.projects.filter(p=>!p.internal);
+   const nk=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ء-ي]/g,'');const pid=sd.pid||((ps.find(p=>x.place&&nk(x.place).length>=3&&(nk(p.name).startsWith(nk(x.place).slice(0,4))||nk(x.place).startsWith(nk(p.name).slice(0,4))))||{}).id)||'';
+   return sheet('تفاصيل تصوير '+fmtDay(d),`<div class="fgrid">
+    <div><label for="sh-p">العميل</label><select id="sh-p"><option value="">${esc(x.place||'—')}</option>${ps.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <div><label for="sh-c">ميعاد التصوير</label><input id="sh-c" type="time" value="${esc(sd.call||'')}"></div>
+    <div><label for="sh-o">المقابلة في المكتب (لو في)</label><input id="sh-o" type="time" value="${esc(sd.office||'')}"></div>
+    <div><label for="sh-l">لينك اللوكيشن</label><input id="sh-l" dir="ltr" placeholder="https://maps.app.goo.gl/…" value="${esc(sd.loc||'')}"></div>
+    <div class="full"><label for="sh-d">الدايركشن</label><textarea id="sh-d" rows="3" placeholder="الفكرة، الستايل، الإضاءة، الزوايا…">${esc(sd.dir||'')}</textarea></div>
+    <div class="full"><label for="sh-m">لينك المود بورد</label><input id="sh-m" dir="ltr" placeholder="Pinterest / Drive / Canva…" value="${esc(sd.mood||'')}"></div>
+    <div class="full"><label for="sh-s">جدول اليوم</label><textarea id="sh-s" rows="4" placeholder="1:00 وصول وتجهيز&#10;1:30 ريل المنيو&#10;3:00 صور الأطباق…">${esc(sd.plan||'')}</textarea></div>
+    <div class="full"><label for="sh-e">المعدات (ناصر بيكتبها، وتقدر تسأله هنا)</label><textarea id="sh-e" rows="2">${esc(sd.equip||'')}</textarea></div>
+   </div><p class="muted" style="font-size:13px;margin:10px 0 0">أول ما تحفظ، ناصر بيوصله تنبيه ويشوف التفاصيل عنده، ويدوس "شفت التفاصيل ✓".</p><div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-act="shootGo">احفظ وابعت لناصر</button></div>`)},
+  nswitch:()=>{const x=naserDay(modal.id)||{};return sheet('غيّر يوم التصوير',`<p style="margin:0 0 10px">${esc(x.place||'')} · كان ${fmtDay(modal.id)}</p><label for="ns-d">اليوم الجديد</label><input id="ns-d" type="date" min="${TODAY}"><p class="muted" style="font-size:13px;margin:10px 0 0">اليوم القديم بيتكتب في الشيت "اتغيّر" وما بيتحسبش، والجديد ياخد مكانه في الـ10.</p><div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-act="naserSwitchGo">غيّر</button></div>`)},
+  nbook:()=>{const ps=S.projects.filter(p=>!p.internal);return sheet('احجز يوم تصوير لناصر',`<div class="fgrid"><div><label for="nb-d">اليوم</label><input id="nb-d" type="date" value="${modal.date||TMRW}" min="${TODAY}"></div><div><label for="nb-p">فين / لمين</label><input id="nb-p" list="nb-l" value="${esc(modal.place||'')}" placeholder="اسم العميل"><datalist id="nb-l">${ps.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist></div></div>${modal.taken?`<p class="chip warn" style="margin:12px 0 0;display:block">اليوم ده مكتوب فيه في الشيت: ${esc(modal.taken)}</p>`:''}<p class="muted" style="font-size:13px;margin:10px 0 0">هيتكتب في شيت ناصر على طول، ويتحسب يوم S99 من الـ10.</p><div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-act="naserBookGo">${modal.taken?'احجز برضه واكتب فوقه':'احجز'}</button></div>`)},
   install:()=>sheet('ثبّت S99 HQ على جهازك',installHelp()),
   ccal:()=>{const p=P(modal.id),c=planCyc(p);if(!canPlan(u,p))return'';return `<div class="scrim" data-act="close"></div><div class="sheet"><div class="cc-bar"><b>كالندر ${esc(p.name)} للعميل</b><label>المكان <input type="text" data-ccf="location" data-plk="${esc(planKey(p,c.s))}" value="${esc((getPlan(p,c.s,false)||{}).location||p.location||'')}"></label><label>يوم التصوير <input type="date" data-ccf="shoot" data-plk="${esc(planKey(p,c.s))}" value="${esc((getPlan(p,c.s,false)||{}).shoot||'')}"></label><button class="btn primary sm" data-act="ccPrint">حفظ PDF</button><button class="btn ghost sm" data-act="close">قفل</button></div>${clientCal(p,c.s)}</div>`},
   img:()=>{const r=(S.reports||[]).find(x=>x.id===modal.id);return r?sheet('سكرين شوت',`<img class="bigimg" src="${r.imgs[modal.i]}" alt="سكرين">`):''},
@@ -1878,6 +1920,12 @@ document.addEventListener('click',e=>{
   case'planOff':case'planAdd':case'planFill':case'planDel':case'planSend':case'planGo':planAct(a,id);break;
   case'month':S.month=id;commit();break;
   case'sendReset':sendReset(id);break;
+  case'shootEdit':modal={kind:'shoot',id};render();break;
+  case'shootGo':{const d=modal.id,pid=val('sh-p')||null,x=(S.naser&&S.naser.days[d])||{};
+   const patch={project_id:pid,place:pid?P(pid).name:(x.place||''),call_time:val('sh-c')||null,office_time:val('sh-o')||null,location_url:val('sh-l').trim()||null,direction:val('sh-d').trim()||null,moodboard_url:val('sh-m').trim()||null,plan:val('sh-s').trim()||null,equipment:val('sh-e').trim()||null,seen_at:null};
+   modal=null;render();shootSave(d,patch,'اتحفظت التفاصيل ووصل لناصر تنبيه').then(ok=>{if(ok&&UID('naser')){notify('naser',`تفاصيل تصوير ${fmtDay(d)} (${patch.place}) جاهزة، افتحها وشوفها`,{t:'shoot',id:d});save()}});break}
+  case'shootEquip':{const v=(document.getElementById('eq-'+id)||{}).value||'';shootSave(id,{equipment:v.trim()||null},'اتحفظت المعدات').then(ok=>{if(ok&&noAtt(me())){['fatma','yumna'].forEach(k=>{if(UID(k))notify(k,`ناصر كتب المعدات اللي محتاجها لتصوير ${fmtDay(id)}`,{t:'shoot',id})});save()}});break}
+  case'shootSeen':shootSave(id,{seen_at:new Date().toISOString()},'تمام، اتسجل إنك شفت التفاصيل').then(ok=>{if(ok){['ahmed','fatma'].forEach(k=>{if(UID(k))notify(k,`ناصر شاف تفاصيل تصوير ${fmtDay(id)} ✓`,{t:'shoot',id})});save()}});break;
   case'viewAs':S.viewAs=id;S.viewSaved=S.view;S.view='home';modal=null;window.scrollTo(0,0);render();break;
   case'viewAsExit':S.viewAs=null;S.view=S.viewSaved||'team';modal=null;reloadAll();break;
   case'addPhone':{if(S.viewAs){toast('ده عرض بس');break}const cur=(S.phones||{})[id]||'';const v=prompt('رقم موبايل '+U(id).name+' (واتساب):',cur?'+'+cur:'');if(v==null)break;const d=v.replace(/\D/g,'');if(d.length<8){toast('الرقم مش مظبوط');break}const ph=d.startsWith('00')?d.slice(2):(d.startsWith('0')&&d.length===11?'20'+d.slice(1):d);sb.from('phones').upsert({user_id:UID(id),phone:ph}).then(({error})=>{if(error)toast('ما اتحفظش');else{S.phones[id]=ph;toast('اتحفظ الرقم');render()}});break}
@@ -1933,6 +1981,7 @@ document.addEventListener('click',e=>{
    else if(r&&r.t==='view'){S.view=r.id}
    else if(r&&r.t==='ping'){S.view='pings';S.pingWith=r.id}
    else if(r&&r.t==='reset'){S.view='home'}
+   else if(r&&r.t==='shoot'){S.view=noAtt(me())?'home':'cal'}
    commit();break}
   case'checkTodo':{t.status='done';log(`خلّص "${t.title}"`,t.pid);if(t.reviewer!==S.user)notify(t.reviewer,`خلّص "${t.title}"`,{t:'task',id:t.id});commit('خلص');break}
   case'accept':t.status='accepted';commit('اتسجّل إنك استلمته');break;
