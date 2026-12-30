@@ -532,6 +532,7 @@ label.inl{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14
 .nz-r.s99 .nz-k,.nz-r.busy .nz-k{color:var(--accent)}
 .nz-r.out .nz-k,.nz-r.closed .nz-k{color:var(--bad);font-weight:600}
 .nz-r.past{opacity:.55}
+.nz-r.sys{background:rgba(230,195,92,.06);border-radius:10px}
 .err.okmsg{color:var(--ok)}
 .sl-mods{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
 .sl-mod{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:150px;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px 14px;color:var(--text);cursor:pointer;text-align:start;font:inherit}
@@ -1374,7 +1375,8 @@ PTABS.chat=(u,p)=>{
  return `<section class="chatbox"><div class="chat-stream" id="stream">${cs.map(c=>`<div class="bubble ${c.by===S.user?'mine':''}">${c.by===S.user?'':av(c.by)}<div><small>${c.by===S.user?'':esc(U(c.by).name)+' · '}${esc(c.at)}</small><div class="bt">${withMentions(c.text)}</div></div></div>`).join('')||'<div class="muted" style="text-align:center;padding:24px">ابدأ الكلام هنا.</div>'}</div><form class="chat-in" data-form="chat"><input type="text" id="chat-text" placeholder="اكتب رسالة للمشروع... واكتب @اسم لو عايز حد بعينه" autocomplete="off" aria-label="رسالة">${mentionSelect('chat-text',pool)}<button class="btn primary sm" type="submit">ابعت</button></form></section>`;
 };
 PTABS.sched=(u,p)=>{
- const ev=S.events.filter(e=>e.pid===p.id&&e.date>=TODAY).map(e=>({d:e.date,t:e.time,title:e.title,who:e.who,kind:'ev'}));
+ const evd=new Set(S.events.filter(e=>e.pid===p.id).map(e=>e.date));
+ const ev=S.events.filter(e=>e.pid===p.id&&e.date>=TODAY).map(e=>({d:e.date,t:e.time,title:e.title,who:e.who,kind:'ev'})).concat(shootsOfProject(p.id).filter(([d,x])=>d>=TODAY&&!evd.has(d)).map(([d,x])=>({d,t:(shootOf(d)||{}).call||'',title:'📸 تصوير مع ناصر'+(x.n?` (يوم ${x.n} من 10)`:'')+(x.kind==='sys'?'':' · من جدول ناصر'),who:['naser'],kind:'ev'})));
  const due=projectTasks(u,p.id).filter(t=>!isClosed(t)).map(t=>({d:t.due,t:t.time,title:t.title,who:[t.assignee],kind:'task',id:t.id,late:isLate(t)}));
  const all=ev.concat(due).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
  return `<div class="row" style="justify-content:space-between"><p class="muted">التصوير والاجتماعات ومواعيد التسليم.</p>${isBoss(u)?'<button class="btn primary sm" data-act="newEvent">+ ميعاد</button>':''}</div>${agenda(all)}`;
@@ -1431,6 +1433,19 @@ function applyNaser(days,at){
  const u=S.users.find(x=>x.id==='naser');
  if(u&&u.schedule&&u.schedule.mode==='dates'){const dates={};Object.entries(days).forEach(([d,x])=>{if(x.kind==='s99'||x.kind==='busy')(dates[d.slice(0,7)]=dates[d.slice(0,7)]||[]).push(d)});u.schedule.dates=dates}
 }
+/* ---------- Naser's days <-> projects ---------- */
+const nk2=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ء-ي]/g,'');
+function projOfPlace(place){const q=nk2(place);if(q.length<3)return null;const ps=S.projects.filter(p=>!p.internal);
+ return ps.find(p=>nk2(p.name)===q)||ps.find(p=>nk2(p.name).startsWith(q.slice(0,4))||q.startsWith(nk2(p.name).slice(0,4)))||null}
+const isShootEv=e=>(e.who||[]).includes('naser')||/تصوير|shoot/i.test(e.title||'');
+function sysShoots(){const out={},from=ymd(new Date(T0.getFullYear(),T0.getMonth()-1,1));
+ (S.events||[]).filter(e=>e.date>=from&&isShootEv(e)).forEach(e=>{out[e.date]=out[e.date]||{pid:e.pid,place:(P(e.pid)||{}).name||e.title,time:e.time,title:e.title,src:'ev'}});
+ S.tasks.filter(t=>t.assignee==='naser'&&!isClosed(t)&&t.due>=from).forEach(t=>{out[t.due]=out[t.due]||{pid:t.pid,place:(P(t.pid)||{}).name||t.title,time:t.time,title:t.title,src:'task',id:t.id}});
+ return out}
+function naserAllDays(){const days=Object.assign({},(S.naser&&S.naser.days)||{}),sys=sysShoots();
+ Object.entries(sys).forEach(([d,x])=>{const sh=days[d];if(sh&&(sh.kind==='s99'||sh.kind==='busy')){sh.pid=sh.pid||x.pid;sh.sys=x}else if(!sh||sh.kind==='cancelled'||sh.kind==='moved')days[d]={kind:'sys',place:x.place,pid:x.pid,sys:x}});
+ Object.values(days).forEach(x=>{if(!x.pid&&x.place)x.pid=(projOfPlace(x.place)||{}).id||null});return days}
+const shootsOfProject=pid=>Object.entries(naserAllDays()).filter(([d,x])=>x.pid===pid&&(x.kind==='s99'||x.kind==='busy'||x.kind==='sys'));
 /* ---------- shoot days (Naser) ---------- */
 const shootOf=d=>(S.shoots||{})[d]||null;
 const shootFilled=x=>!!x&&!!(x.call||x.office||x.loc||x.dir||x.mood||x.plan);
@@ -1443,7 +1458,7 @@ function shootCard(d,x,u,full){const sd=shootOf(d)||{},place=(sd.pid&&P(sd.pid)?
   ${full&&(can||(isN&&shootOf(d)))?`<div class="sh-eq"><label for="eq-${d}">المعدات اللي محتاجها من المكتب</label><textarea id="eq-${d}" rows="2" placeholder="مثلًا: لايت 2، جيمبال، مايك…">${esc(sd.equip||'')}</textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" data-act="shootEquip" data-id="${d}">احفظ المعدات</button>${isN&&shootFilled(sd)&&!sd.seen?`<button class="btn primary sm" data-act="shootSeen" data-id="${d}">شفت التفاصيل ✓</button>`:''}</div></div>`:sd.equip?`<div class="sh-r"><span>المعدات</span><div>${esc(sd.equip).replace(/\n/g,'<br>')}</div></div>`:''}
  </article>`}
 function shootHome(u){if(!S.naser)return'';
- const ds=Object.entries(S.naser.days).filter(([d,x])=>x.kind==='s99'&&d>=TODAY).sort((a,b)=>a[0].localeCompare(b[0]));
+ const ds=Object.entries(naserAllDays()).filter(([d,x])=>(x.kind==='s99'||x.kind==='sys')&&d>=TODAY).sort((a,b)=>a[0].localeCompare(b[0]));
  const c=naserCycle();
  return `<section class="panel"><h3>أيام التصوير الجاية <span class="cnt">${ds.length}</span>${c?`<span class="cnt" style="margin-inline-start:auto">الدورة دي: ${c.done} اتصوّر · ${c.booked} محجوز · ${c.left} فاضل من 10</span>`:''}</h3>
  ${ds.length?ds.map(([d,x])=>shootCard(d,x,u,true)).join(''):'<p class="muted">مفيش تصوير محجوز لسه. أول ما يتحجز يوم هيظهرلك هنا بتفاصيله.</p>'}</section>`}
@@ -1490,7 +1505,7 @@ async function naserAct(action,date,extra){
   else toast(err[j.error]||('ما حصلش: '+j.error))}catch(e){toast('مش قادر أوصل للشيت دلوقتي')}}
 const naserDay=d=>(S.naser&&S.naser.days[d])||null;
 const naserBlocked=d=>{const x=naserDay(d);return!!x&&(x.kind==='out'||x.kind==='closed')};
-const NK={s99:'تصوير S99',busy:'محجوز',out:'مش متاح · شغل برّه',closed:'كلوز',moved:'اتغيّر',cancelled:'اتلغى'};
+const NK={sys:'محجوز من السيستم',s99:'تصوير S99',busy:'محجوز',out:'مش متاح · شغل برّه',closed:'كلوز',moved:'اتغيّر',cancelled:'اتلغى'};
 /* the 10 S99 days go by Naser's own count (1..10, then starts again) */
 function naserCycle(){if(!S.naser)return null;
  const ds=Object.entries(S.naser.days).filter(([,x])=>x.kind==='s99').sort((a,b)=>a[0].localeCompare(b[0]));if(!ds.length)return null;
@@ -1505,11 +1520,12 @@ function naserPanel(u){
  const can=isBoss(u)&&naserApi(),c=naserCycle();
  const row=(d,x)=>{const past=d<TODAY;let k=NK[x.kind],cls=x.kind;
   if(x.kind==='s99'){cls+=x.done?' done':past?' unconf':'';k=x.done?'✓ اتصور':past?'محتاج تأكيد':'محجوز'}
+  if(x.kind==='sys')return `<div class="nz-r sys"><span class="nz-d">${fmtDay(d)}</span><span class="nz-k">📸 ${esc(x.place||'')}${x.sys&&x.sys.time?' · '+fmtTime(x.sys.time):''} <small class="chip warn">لسه مش مكتوب في الشيت</small></span><span class="nz-a">${seesAll(u)?`<button class="btn ghost sm nz-b" data-act="shootEdit" data-id="${d}">التفاصيل</button>`:''}${can?`<button class="btn primary sm nz-b" data-act="naserWrite" data-id="${d}">اكتبه في الشيت</button>`:''}</span></div>`;
   const btns=!can&&seesAll(u)&&x.kind==='s99'&&!x.done&&d>=TODAY?`<button class="btn ghost sm nz-b" data-act="shootEdit" data-id="${d}">${shootFilled(shootOf(d))?'التفاصيل':'+ التفاصيل'}</button>`:!can||x.kind!=='s99'?'':x.done?`<button class="btn ghost sm nz-b" data-act="naserUndo" data-id="${d}" title="رجّعه محجوز">رجوع</button>`
    :`<button class="btn ghost sm nz-b" data-act="shootEdit" data-id="${d}">${shootFilled(shootOf(d))?(shootOf(d).seen?'التفاصيل ✓':'التفاصيل'):'+ التفاصيل'}</button><button class="btn primary sm nz-b" data-act="naserDone" data-id="${d}">✓ اتصور</button><button class="btn ghost sm nz-b" data-act="naserSwitchOpen" data-id="${d}">غيّر اليوم</button><button class="btn ghost sm nz-b" data-act="naserCancel" data-id="${d}">إلغاء</button>`;
   return `<div class="nz-r ${cls}${past&&x.kind!=='s99'?' past':''}"><span class="nz-d">${fmtDay(d)}</span><span class="nz-k">${k}${x.place?` · ${esc(x.place)}`:''}${x.who?` <small>(${esc(x.who)})</small>`:''}${x.n?` <small class="num">يوم ${x.n}</small>`:''}${x.st&&x.kind!=='s99'?`<small class="muted"> ${esc(x.st)}</small>`:x.done&&x.st?`<small class="muted"> ${esc(x.st.replace(/^تم\s*·?\s*/,''))}</small>`:''}</span><span class="nz-a">${btns}</span></div>`};
  const head=c?`<div class="nz-sum"><div><b class="num">${c.done}</b><small>اتصوّر</small></div><div><b class="num">${c.booked}</b><small>محجوز</small></div><div><b class="num">${c.left}</b><small>فاضل</small></div><p>الـ10 أيام الحالية: من ${fmtDay(c.from)}${c.unconf.length?` · <span style="color:var(--warn)">${c.unconf.length} يوم عدّى ومحتاج تأكيد</span>`:''}</p></div>`:'';
- const from=ymd(new Date(T0.getFullYear(),T0.getMonth()-1,1)),list=Object.entries(S.naser.days).filter(([d,x])=>d>=(c?c.from:from)||(x.kind==='s99'&&!x.done&&d>=from)).sort((a,b)=>a[0].localeCompare(b[0]));
+ const from=ymd(new Date(T0.getFullYear(),T0.getMonth()-1,1)),list=Object.entries(naserAllDays()).filter(([d,x])=>d>=(c?c.from:from)||(x.kind==='s99'&&!x.done&&d>=from)||(x.kind==='sys'&&d>=TODAY)).sort((a,b)=>a[0].localeCompare(b[0]));
  return `<section class="panel nz"><h3>${av('naser')} جدول ناصر <span class="cnt">${S.naserLive?'متوصل بالشيت':'آخر نسخة'} · ${esc(S.naser.at)}</span><span style="margin-inline-start:auto;display:flex;gap:6px"><a class="btn ghost sm" style="text-decoration:none" href="https://docs.google.com/spreadsheets/d/${NASER_SHEET}/edit" target="_blank" rel="noopener">الشيت</a>${can?`<button class="btn primary sm" data-act="naserBookOpen">+ احجز يوم</button>`:''}</span></h3>
  ${isAdmin(u)&&!naserApi()?`<form class="row" data-form="napi" style="gap:8px;margin:0 0 12px;flex-wrap:wrap"><input id="napi" dir="ltr" placeholder="الصق هنا رابط الربط (https://script.google.com/...)" style="flex:1;min-width:220px"><button class="btn primary sm" type="submit">اربط الشيت</button></form>`:''}
  ${head}<div class="nz-list">${list.map(([d,x])=>row(d,x)).join('')||'<div class="muted" style="font-size:13.5px;padding:6px 0">مفيش أيام مكتوبة لسه.</div>'}</div>
@@ -1955,8 +1971,8 @@ function renderModal(){
   </div><p class="muted" style="font-size:13px;margin:10px 0 0">البوستات اللي جاية من العميل بتتحط في الخطة لوحدها لما تدوس "جهّز الخطة"، ومش بتروح للديزاينر. بتنزل عند يمنى جاهزة تتسكادول أول ما العميل يبعتها.${S.projExtraOn?'':' (عدد بوستات العميل محتاج تحديث في قاعدة البيانات عشان يتحفظ.)'}</p>
   <div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-act="projSetGo">احفظ</button></div>`)},
   pages:()=>{const p=P(modal.id),g=k=>((p.pages||[]).find(x=>x.k===k)||{}).url||'';return sheet('صفحات '+esc(p.name),`<div class="fgrid">${['fb','ig','tt'].map(k=>`<div class="full"><label for="pg-${k}">${PG_NAME[k]}</label><input id="pg-${k}" dir="ltr" placeholder="https://…" value="${esc(g(k))}"></div>`).join('')}</div><div class="row" style="margin-top:14px"><button type="button" class="btn primary" data-act="pagesGo">احفظ</button></div>`)},
-  shoot:()=>{const d=modal.id,sd=shootOf(d)||{},x=(S.naser&&S.naser.days[d])||{},ps=S.projects.filter(p=>!p.internal);
-   const nk=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ء-ي]/g,'');const pid=sd.pid||((ps.find(p=>x.place&&nk(x.place).length>=3&&(nk(p.name).startsWith(nk(x.place).slice(0,4))||nk(x.place).startsWith(nk(p.name).slice(0,4))))||{}).id)||'';
+  shoot:()=>{const d=modal.id,sd=shootOf(d)||{},x=naserAllDays()[d]||{},ps=S.projects.filter(p=>!p.internal);
+   const nk=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ء-ي]/g,'');const pid=sd.pid||x.pid||((ps.find(p=>x.place&&nk(x.place).length>=3&&(nk(p.name).startsWith(nk(x.place).slice(0,4))||nk(x.place).startsWith(nk(p.name).slice(0,4))))||{}).id)||'';
    return sheet('تفاصيل تصوير '+fmtDay(d),`<div class="fgrid">
     <div><label for="sh-p">العميل</label><select id="sh-p"><option value="">${esc(x.place||'—')}</option>${ps.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
     <div><label for="sh-c">ميعاد التصوير</label><input id="sh-c" type="time" value="${esc(sd.call||'')}"></div>
@@ -2066,8 +2082,9 @@ document.addEventListener('click',e=>{
   case'pagesGo':{const p=P(modal.id);p.pages=['fb','ig','tt'].map(k=>({k,url:cleanPage(val('pg-'+k))})).filter(x=>x.url);modal=null;commit('اتحفظت الصفحات');break}
   case'schedJump':{const el=document.getElementById('sc-'+id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});break}
   case'copyCap':{let it=null;Object.values(S.plans||{}).forEach(pl=>(pl.items||[]).forEach(x=>{if(x.id===id)it=x}));if(it&&navigator.clipboard)navigator.clipboard.writeText(it.caption||'').then(()=>toast('اتنسخ الكابشن'),()=>toast('ما اتنسخش'));break}
+  case'naserWrite':{const x=naserAllDays()[id];if(x)naserBook(id,x.place||((P(x.pid)||{}).name)||'');break}
   case'shootEdit':modal={kind:'shoot',id};render();break;
-  case'shootGo':{const d=modal.id,pid=val('sh-p')||null,x=(S.naser&&S.naser.days[d])||{};
+  case'shootGo':{const d=modal.id,pid=val('sh-p')||null,x=naserAllDays()[d]||{};
    const patch={project_id:pid,place:pid?P(pid).name:(x.place||''),call_time:val('sh-c')||null,office_time:val('sh-o')||null,location_url:val('sh-l').trim()||null,direction:val('sh-d').trim()||null,moodboard_url:val('sh-m').trim()||null,plan:val('sh-s').trim()||null,equipment:val('sh-e').trim()||null,seen_at:null};
    modal=null;render();shootSave(d,patch,'اتحفظت التفاصيل ووصل لناصر تنبيه').then(ok=>{if(ok&&UID('naser')){notify('naser',`تفاصيل تصوير ${fmtDay(d)} (${patch.place}) جاهزة، افتحها وشوفها`,{t:'shoot',id:d});save()}});break}
   case'shootEquip':{const v=(document.getElementById('eq-'+id)||{}).value||'';shootSave(id,{equipment:v.trim()||null},'اتحفظت المعدات').then(ok=>{if(ok&&noAtt(me())){['fatma','yumna'].forEach(k=>{if(UID(k))notify(k,`ناصر كتب المعدات اللي محتاجها لتصوير ${fmtDay(id)}`,{t:'shoot',id})});save()}});break}
@@ -2190,7 +2207,7 @@ document.addEventListener('submit',e=>{
   case'newmsg':{const m={id:newId(),pid:S.pid,cat:val('g-cat'),by:S.user,title:val('g-title'),body:val('g-body'),at:fmtTime(nowHM()),day:TODAY,comments:[]};S.messages.unshift(m);const ms=mentionsIn(m.body);notify(ms,`منشنك في "${m.title}"`,{t:'msg',id:m.id});if(m.cat==='announce')notify(P(S.pid).members.filter(x=>!ms.includes(x)),`إعلان جديد: ${m.title}`,{t:'msg',id:m.id});log(`نزّل ${MSG_CATS[m.cat]} "${m.title}"`,S.pid);done('اتنشرت');break}
   case'chat':{const txt=val('chat-text');if(!txt)return;S.chats.push({pid:S.pid,by:S.user,text:txt,at:fmtTime(nowHM())});const ms=mentionsIn(txt);notify(ms,`منشنك في شات ${P(S.pid).name}: ${stripMentions(txt)}`,{t:'chat',id:S.pid});commit();document.getElementById('chat-text')&&document.getElementById('chat-text').focus();break}
   case'ping':{const txt=val('ping-text');if(!txt)return;S.pings.push({a:S.user,b:S.pingWith,by:S.user,text:txt,at:fmtTime(nowHM())});notify(S.pingWith,`رسالة خاصة: ${txt}`,{t:'ping',id:S.user});commit();document.getElementById('ping-text')&&document.getElementById('ping-text').focus();break}
-  case'newevent':{const who=checked(f,'vw');const ev={id:newId(),pid:val('v-pid'),title:val('v-title'),date:val('v-date'),time:val('v-time'),who};S.events.push(ev);notify(who,`ميعاد: ${ev.title} · ${fmtDay(ev.date)} ${fmtTime(ev.time)}`,{t:'chat',id:ev.pid});log(`حط ميعاد "${ev.title}"`,ev.pid);done('اتحفظ ووصل تنبيه');break}
+  case'newevent':{const who=checked(f,'vw');const ev={id:newId(),pid:val('v-pid'),title:val('v-title'),date:val('v-date'),time:val('v-time'),who};S.events.push(ev);if(isShootEv(ev)){if(!who.includes('naser')&&UID('naser'))notify('naser',`تصوير ${P(ev.pid).name} · ${fmtDay(ev.date)}${ev.time?' '+fmtTime(ev.time):''}`,{t:'shoot',id:ev.date});if(naserApi()&&isBoss(me())&&!(S.naser&&S.naser.days[ev.date]&&S.naser.days[ev.date].kind==='s99'))setTimeout(()=>naserBook(ev.date,P(ev.pid).name),300)}notify(who,`ميعاد: ${ev.title} · ${fmtDay(ev.date)} ${fmtTime(ev.time)}`,{t:'chat',id:ev.pid});log(`حط ميعاد "${ev.title}"`,ev.pid);done('اتحفظ ووصل تنبيه');break}
   case'newdoc':{S.docs.unshift({id:newId(),pid:S.pid,title:val('o-title'),url:normUrl(val('o-url')),by:S.user,at:'النهارده'});log(`ضاف ملف "${val('o-title')}"`,S.pid);done('اتضاف');break}
   case'lead':{const st=val('l-st'),ph=val('l-ph');if(st==='number'&&!ph){toast('اكتبي الرقم');break}
    (S.leads=S.leads||[]).push({id:newId(),by:u.id,day:TODAY,name:val('l-name'),link:val('l-link'),status:st,phone:ph,note:val('l-note'),numDay:st==='number'?TODAY:null,fs:st==='number'?'new':null});
