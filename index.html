@@ -50,7 +50,7 @@ svg{display:block}
 .btn.warnb{border-color:rgba(239,138,76,.5);color:var(--orange)}
 .btn.badb{border-color:rgba(229,96,91,.45);color:var(--bad)}
 
-input[type=text],input[type=url],input[type=password],input[type=date],input[type=time],input[type=number],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+input[type=text],input[type=url],input[type=tel],input[type=email],input[type=search],input:not([type]),input[type=password],input[type=date],input[type=time],input[type=number],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 textarea{min-height:84px;resize:vertical}
 label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
@@ -604,6 +604,8 @@ label.inl{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14
 .sl-prog{display:flex;align-items:center;gap:12px}.sl-prog b{font-size:28px;font-family:var(--f-display)}.sl-prog b small{font-size:14px;color:var(--muted)}.sl-prog .sc-bar{flex:1;--lv:#3FB68B}
 .sl-form{display:grid;grid-template-columns:2fr 2fr 1.4fr 1.4fr 2fr auto;gap:8px;margin-top:14px}
 @media(max-width:900px){.sl-form{grid-template-columns:1fr 1fr}.sl-form button{grid-column:1/-1}}
+@media(max-width:600px){.sl-form{grid-template-columns:1fr}}
+.sl-form>*{min-width:0;width:100%;box-sizing:border-box}
 .sl-form input,.sl-form select{padding:9px 10px}
 .sl-list{display:flex;flex-direction:column;margin-top:8px}
 .sl-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -959,7 +961,7 @@ async function reloadAll(){
   else{const nap=S.naser;if(nap)applyNaser(nap.days,nap.at)}
   render()}catch(e){console.warn(e);toast('مش قادر أوصل للسيرفر، هحاول تاني')}
 }
-function scheduleReload(){clearTimeout(reloadT);reloadT=setTimeout(()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value){scheduleReload();return}if(syncing){scheduleReload();return}reloadAll()},1200)}
+function scheduleReload(){clearTimeout(reloadT);reloadT=setTimeout(()=>{const a=document.activeElement;if((a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||[...document.querySelectorAll('#app form input[id],#app form textarea[id]')].some(e=>e.value&&!/date|time|checkbox|hidden/.test(e.type))){scheduleReload();return}if(syncing){scheduleReload();return}reloadAll()},1200)}
 
 /* ---------- sign in / sign up ---------- */
 async function startSession(session){
@@ -1657,7 +1659,7 @@ const FST={new:'لسه',called:'اتكلّم',meeting:'ميتنج',won:'بقى �
 const wkStart=d=>{const x=toDate(d);x.setDate(x.getDate()-((x.getDay()+1)%7));return ymd(x)};
 const leadsOf=(uid,day)=>(S.leads||[]).filter(l=>l.by===uid&&(!day||l.day===day));
 const pendingOf=uid=>(S.leads||[]).filter(l=>l.by===uid&&l.status!=='number'&&!l.out);
-const lk=l=>l.link?`<a href="${esc(/^https?:/.test(l.link)?l.link:'https://'+l.link)}" target="_blank" rel="noopener">${esc(l.name||l.link)}</a>`:esc(l.name);
+const lk=l=>l.link?`<a dir="auto" href="${esc(/^https?:/.test(l.link)?l.link:'https://'+l.link)}" target="_blank" rel="noopener">${esc(l.name||l.link)}</a>`:`<span dir="auto">${esc(l.name)}</span>`;
 function salesChecks(u){
  if(isBoss(u)&&S.salesDig!==TODAY&&S.liveFrom&&YDAY>=S.liveFrom){S.salesDig=TODAY;
   const mods=active().filter(isMod).filter(x=>x.schedule&&isScheduled(x,YDAY));
@@ -1669,7 +1671,7 @@ VIEWS.sales=u=>{
  if(isMod(u)){const today=leadsOf(u.id,TODAY),n=today.length,pend=pendingOf(u.id),wk=wkStart(TODAY);
   return `<div class="page-head"><div><h2>السيلز</h2><p>كل يوم ${DAILY} أماكن. سجّلي كل واحد وحالته، واللي يبعت رقمه بيروح لفاطمة على طول.</p></div></div>
   <section class="panel"><div class="sl-prog"><b class="num">${n}<small> من ${DAILY}</small></b><div class="sc-bar lv-${n>=DAILY?'g':'y'}" style="max-width:none"><i style="width:${Math.min(100,n/DAILY*100)}%"></i></div><span class="${n>=DAILY?'':'muted'}">${n>=DAILY?'خلصتي الـ '+DAILY+' النهارده ✓':'فاضل '+(DAILY-n)}</span></div>
-  <form data-form="lead" class="sl-form"><input id="l-name" type="text" placeholder="اسم المكان" required><input id="l-link" type="text" placeholder="لينك الصفحة"><select id="l-st">${Object.entries(LST).map(([k,[l]])=>`<option value="${k}">${l}</option>`).join('')}</select><input id="l-ph" type="tel" placeholder="الرقم (لو ساب رقمه)"><input id="l-note" type="text" placeholder="ملاحظة"><button class="btn primary" type="submit">سجّل</button></form>
+  <form data-form="lead" class="sl-form"><input id="l-name" type="text" dir="auto" placeholder="اسم المكان" autocomplete="off"><input id="l-link" type="url" dir="ltr" inputmode="url" placeholder="لينك الصفحة" autocomplete="off"><select id="l-st">${Object.entries(LST).map(([k,[l]])=>`<option value="${k}">${l}</option>`).join('')}</select><input id="l-ph" type="tel" dir="ltr" inputmode="tel" placeholder="الرقم (لو ساب رقمه)" autocomplete="off"><input id="l-note" type="text" dir="auto" placeholder="ملاحظة" autocomplete="off"><button class="btn primary" type="submit">سجّل</button></form>
   ${today.length?`<div class="sl-list">${today.map(l=>leadRow(u,l)).join('')}</div>`:''}</section>
   <section class="panel"><h3>متابعة: اللي لسه ما بعتوش أرقامهم <span class="cnt">${pend.length}</span></h3><p class="muted" style="font-size:13px;margin:0 0 6px">كل خميس بتبعتيلهم تاني. اللي يبعت سجّلي رقمه، واللي لأ بيترحّل للأسبوع الجاي لحد ما فاطمة تقفله.</p>${pend.length?`<div class="sl-list">${pend.filter(l=>l.day!==TODAY).map(l=>leadRow(u,l,l.day<wk)).join('')||'<div class="muted">كله من النهارده.</div>'}</div>`:emptyBox('مفيش حد معلّق.')}</section>`}
  if(!isBoss(u))return VIEWS.home(u);
@@ -1698,7 +1700,7 @@ VIEWS.sales=u=>{
 };
 function slRange(){const k=S.slRange||'week';if(k==='custom'&&S.slFrom&&S.slTo)return S.slFrom<=S.slTo?[S.slFrom,S.slTo]:[S.slTo,S.slFrom];
  if(k==='today')return[TODAY,TODAY];if(k==='yday')return[YDAY,YDAY];if(k==='month')return[THIS_M+'-01',TODAY];return[wkStart(TODAY),TODAY]}
-function leadRow(u,l,carried){return `<div class="sl-row"><div class="sl-m"><b>${lk(l)}</b><small>${carried?'<span class="badt">مترحّل</span> · ':''}${fmtDay(l.day)}${l.note?' · '+esc(l.note):''}${l.tries?` · اتبعتله ${l.tries+1} مرات`:''}</small></div><span class="chip ${LST[l.status][1]}">${LST[l.status][0]}</span>${l.status==='number'?`<span class="num sl-ph" dir="ltr">${esc(l.phone||'')}</span>`:`<input type="tel" data-lph="${l.id}" placeholder="الرقم"><button class="btn sm" data-act="leadNum" data-id="${l.id}">بعت رقمه</button><button class="btn ghost sm" data-act="leadTry" data-id="${l.id}" data-st="noreply">مردّش</button><button class="btn ghost sm" data-act="leadTry" data-id="${l.id}" data-st="replied">رد ومبعتش</button>`}</div>`}
+function leadRow(u,l,carried){return `<div class="sl-row"><div class="sl-m"><b>${lk(l)}</b><small>${carried?'<span class="badt">مترحّل</span> · ':''}${fmtDay(l.day)}${l.note?' · '+esc(l.note):''}${l.tries?` · اتبعتله ${l.tries+1} مرات`:''}</small></div><span class="chip ${LST[l.status][1]}">${LST[l.status][0]}</span>${l.status==='number'||l.phone?`<span class="num sl-ph" dir="ltr">${esc(l.phone||'')}</span>`:`<input type="tel" data-lph="${l.id}" placeholder="الرقم"><button class="btn sm" data-act="leadNum" data-id="${l.id}">بعت رقمه</button><button class="btn ghost sm" data-act="leadTry" data-id="${l.id}" data-st="noreply">مردّش</button><button class="btn ghost sm" data-act="leadTry" data-id="${l.id}" data-st="replied">رد ومبعتش</button>`}</div>`}
 function leadAct(a,b){const id=b.dataset.id,u=me(),l=(S.leads||[]).find(x=>x.id===id);
  if(a==='leadNum'&&l){const ph=(document.querySelector(`[data-lph="${id}"]`)||{}).value||'';if(!ph.trim()){toast('اكتبي الرقم');return}l.status='number';l.phone=ph.trim();l.numDay=TODAY;l.fs='new';notify(['fatma'],`${U(l.by).name}: ${l.name} ساب رقمه`,{t:'view',id:'sales'});commit('راح لفاطمة');return}
  if(a==='leadTry'&&l){l.status=b.dataset.st;l.tries=(l.tries||0)+1;l.lastTry=TODAY;commit('اتسجّل');return}
@@ -2040,7 +2042,15 @@ function render(){
  if(va)S.user=va;
  try{renderInner(va)}finally{if(va)S.user=real}
 }
+let skipKeep=false;
+function keepTyping(){const keep={},ae=document.activeElement;if(skipKeep){skipKeep=false;return null}
+ document.querySelectorAll('#app input[id],#app textarea[id]').forEach(e=>{if(/^(file|checkbox|radio|date|time|hidden|submit|button)$/.test(e.type))return;if(e.value)keep[e.id]=e.value});
+ return{keep,focus:ae&&ae.id&&ae.closest&&ae.closest('#app')?ae.id:null,sel:ae&&typeof ae.selectionStart==='number'?[ae.selectionStart,ae.selectionEnd]:null}}
+function restoreTyping(k){if(!k)return;Object.entries(k.keep).forEach(([id,v])=>{const e=document.getElementById(id);if(e&&!e.value&&!e.getAttribute('value'))e.value=v});
+ if(k.focus){const e=document.getElementById(k.focus);if(e&&document.activeElement!==e){e.focus({preventScroll:true});if(k.sel&&e.setSelectionRange)try{e.setSelectionRange(k.sel[0],k.sel[1])}catch(_){}}}}
 function renderInner(va){
+ const kt=keepTyping();try{renderInner2(va)}finally{restoreTyping(kt)}}
+function renderInner2(va){
  const app=document.getElementById('app');
  if(S.user&&!S.users.find(u=>u.id===S.user&&u.active))S.user=null;
  if(!S.user||S.loading){app.innerHTML=loginView();renderModal();return}
@@ -2190,7 +2200,7 @@ document.addEventListener('change',e=>{
  if(c==='schedMode'){document.getElementById('s-week').hidden=s.value!=='weekly';document.getElementById('s-dates').hidden=s.value!=='dates'}
 });
 document.addEventListener('submit',e=>{
- const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
+ const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();skipKeep=true;
  const k=f.dataset.form,u=S.user?me():null;
  const done=(msg)=>{modal=null;commit(msg)};
  switch(k){
@@ -2227,8 +2237,8 @@ document.addEventListener('submit',e=>{
   case'ping':{const txt=val('ping-text');if(!txt)return;S.pings.push({a:S.user,b:S.pingWith,by:S.user,text:txt,at:fmtTime(nowHM())});notify(S.pingWith,`رسالة خاصة: ${txt}`,{t:'ping',id:S.user});commit();document.getElementById('ping-text')&&document.getElementById('ping-text').focus();break}
   case'newevent':{const who=checked(f,'vw');const ev={id:newId(),pid:val('v-pid'),title:val('v-title'),date:val('v-date'),time:val('v-time'),who};S.events.push(ev);if(isShootEv(ev)){if(!who.includes('naser')&&UID('naser'))notify('naser',`تصوير ${P(ev.pid).name} · ${fmtDay(ev.date)}${ev.time?' '+fmtTime(ev.time):''}`,{t:'shoot',id:ev.date});if(naserApi()&&isBoss(me())&&!(S.naser&&S.naser.days[ev.date]&&S.naser.days[ev.date].kind==='s99'))setTimeout(()=>naserBook(ev.date,P(ev.pid).name),300)}notify(who,`ميعاد: ${ev.title} · ${fmtDay(ev.date)} ${fmtTime(ev.time)}`,{t:'chat',id:ev.pid});log(`حط ميعاد "${ev.title}"`,ev.pid);done('اتحفظ ووصل تنبيه');break}
   case'newdoc':{S.docs.unshift({id:newId(),pid:S.pid,title:val('o-title'),url:normUrl(val('o-url')),by:S.user,at:'النهارده'});log(`ضاف ملف "${val('o-title')}"`,S.pid);done('اتضاف');break}
-  case'lead':{const st=val('l-st'),ph=val('l-ph');if(st==='number'&&!ph){toast('اكتبي الرقم');break}
-   (S.leads=S.leads||[]).push({id:newId(),by:u.id,day:TODAY,name:val('l-name'),link:val('l-link'),status:st,phone:ph,note:val('l-note'),numDay:st==='number'?TODAY:null,fs:st==='number'?'new':null});
+  case'lead':{const ph=val('l-ph'),st=ph?'number':val('l-st');if(!val('l-name')&&!val('l-link')){toast('اكتبي اسم المكان أو لينكه');break}
+   (S.leads=S.leads||[]).push({id:newId(),by:u.id,day:TODAY,name:val('l-name')||val('l-link').replace(/^https?:\/\/(www\.)?/,'').split(/[/?]/).slice(0,2).join('/'),link:val('l-link'),status:st,phone:ph,note:val('l-note'),numDay:st==='number'?TODAY:null,fs:st==='number'?'new':null});
    const n=leadsOf(u.id,TODAY).length;if(st==='number')notify(['fatma'],`${u.name}: ${val('l-name')} ساب رقمه`,{t:'view',id:'sales'});
    if(n===DAILY)notify(['fatma'],`${u.name} خلّصت الـ ${DAILY} بتوع النهارده ✓`,{t:'view',id:'sales'});
    commit(n>=DAILY?`${n} من ${DAILY} ✓`:`${n} من ${DAILY}`);setTimeout(()=>{const el=document.getElementById('l-name');if(el)el.focus()},50);break}
