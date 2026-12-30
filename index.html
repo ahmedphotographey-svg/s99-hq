@@ -1111,12 +1111,12 @@ const pendMins=new Set();let lastMinFlush=0;
 const minOf=ts=>{const x=new Date(ts);return x.getHours()*60+x.getMinutes()};
 async function flushMins(force){if(!READY||!S.user||S.viewAs||S.amOn===false)return;if(!force&&Date.now()-lastMinFlush<60000)return;lastMinFlush=Date.now();
  if(!pendMins.size)return;const ms=[...pendMins];pendMins.clear();
- const r=await sb.from('activity_minutes').upsert(ms.map(m=>({day:TODAY,minute:m,device:DEVICE})),{onConflict:'user_id,day,minute,device',ignoreDuplicates:true});
+ const r=await sb.from('web_minutes').upsert(ms.map(m=>({day:TODAY,minute:m,device:DEVICE})),{onConflict:'user_id,day,minute,device',ignoreDuplicates:true});
  if(r.error){if(/relation|does not exist|schema cache/i.test(r.error.message))S.amOn=false;else ms.forEach(m=>pendMins.add(m))}else{S.actDaily=S.actDaily||{};const me2=S.actDaily[S.user]=S.actDaily[S.user]||{};const a=me2[TODAY]=me2[TODAY]||{mins:0,first_min:Math.min(...ms),last_min:-1,devices:[DEVICE]};ms.filter(m=>m>a.last_min).forEach(()=>a.mins++);a.last_min=Math.max(a.last_min,...ms)}}
 async function dropMins(fromTs,toTs){if(S.amOn===false||!READY)return;const a=minOf(fromTs),b=minOf(toTs);for(let m=a;m<=b;m++)pendMins.delete(m);
- try{await sb.from('activity_minutes').delete().eq('day',TODAY).eq('device',DEVICE).gte('minute',a).lte('minute',b)}catch(e){}}
+ try{await sb.from('web_minutes').delete().eq('day',TODAY).eq('device',DEVICE).gte('minute',a).lte('minute',b)}catch(e){}}
 async function addMins(fromTs,toTs){if(S.amOn===false||!READY)return;const a=minOf(fromTs),b=minOf(toTs),rows=[];for(let m=a;m<=b;m++)rows.push({day:TODAY,minute:m,device:'manual'});
- try{await sb.from('activity_minutes').upsert(rows,{onConflict:'user_id,day,minute,device',ignoreDuplicates:true})}catch(e){}}
+ try{await sb.from('web_minutes').upsert(rows,{onConflict:'user_id,day,minute,device',ignoreDuplicates:true})}catch(e){}}
 let idleSince=0;
 let lastAct=Date.now(),lastTick=Date.now(),sinceAct=0,idle=false,lastSave=0,outsideNow=false;
 const targetSecs=u=>{const span=u&&u.schedule?(mins(u.schedule.end)-mins(u.schedule.start)):480;return Math.max(60,span-(S.policy.breakInside?breakAllow():0))*60};
