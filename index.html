@@ -841,6 +841,7 @@ async function fetchAll(){
  const res=await Promise.all(names.map(n=>q(n,reqs[n])));
  const out={};res.forEach((r,i)=>{if(r.error)throw new Error(names[i]+': '+r.error.message);out[names[i]]=r.data||[]});
  try{const r=await sb.from('day_offs').select('*').gte('day',since);out.day_offs=r.error?null:(r.data||[])}catch(e){out.day_offs=null}
+ try{const r=await sb.from('activity_daily').select('*').gte('day',since);out.activity_daily=r.error?null:(r.data||[])}catch(e){out.activity_daily=null}
  return out}
 
 function applyData(D){
@@ -875,6 +876,7 @@ function applyData(D){
  S.problems=[];
  S.resets=(D.password_resets||[]).filter(r=>(r.status==='pending'||r.status==='sent')&&Date.now()-Date.parse(r.created_at)<864e5).map(r=>({id:r.id,uid:UN(r.user_id),phone:r.phone,status:r.status,at:fmtTime(HM(r.created_at)),day:DAYOF(r.created_at),exp:r.expires_at}));
  S.shoots={};(D.shoot_days||[]).forEach(x=>{S.shoots[x.day]={day:x.day,pid:x.project_id,place:x.place||'',call:x.call_time?x.call_time.slice(0,5):'',office:x.office_time?x.office_time.slice(0,5):'',loc:x.location_url||'',dir:x.direction||'',mood:x.moodboard_url||'',plan:x.plan||'',equip:x.equipment||'',seen:x.seen_at,by:UN(x.updated_by),at:x.updated_at}});
+ S.amOn=Array.isArray(D.activity_daily);S.actDaily={};(D.activity_daily||[]).forEach(a=>{const k=UN(a.user_id);if(!k)return;(S.actDaily[k]=S.actDaily[k]||{})[a.day]=a});
  S.offsOn=Array.isArray(D.day_offs);S.offs={};(D.day_offs||[]).forEach(o=>{const k=UN(o.user_id);if(!k)return;(S.offs[k]=S.offs[k]||{})[o.day]={by:UN(o.by_user),note:o.note||''}});
  S.phones={};(D.phones||[]).forEach(p=>{const k=UN(p.user_id);if(k)S.phones[k]=p.phone});
 }
@@ -1102,11 +1104,23 @@ function clockIn(uid){
 /* ---------- active-time tracker ---------- */
 /* the page can only feel the mouse inside the system: up to 30 minutes away still counts; after that the timer stops and asks what they were doing */
 const IDLE_MS=30*60*1000;
+/* one active-time count per account: every device writes the minutes it was active, the server counts each minute once */
+const DEVICE=(()=>{try{let d=localStorage.getItem('s99hq-device');if(!d){d=(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'mobile':'laptop')+'-'+Math.random().toString(36).slice(2,6);localStorage.setItem('s99hq-device',d)}return d}catch(e){return 'web'}})();
+const pendMins=new Set();let lastMinFlush=0;
+const minOf=ts=>{const x=new Date(ts);return x.getHours()*60+x.getMinutes()};
+async function flushMins(force){if(!READY||!S.user||S.viewAs||S.amOn===false)return;if(!force&&Date.now()-lastMinFlush<60000)return;lastMinFlush=Date.now();
+ if(!pendMins.size)return;const ms=[...pendMins];pendMins.clear();
+ const r=await sb.from('activity_minutes').upsert(ms.map(m=>({day:TODAY,minute:m,device:DEVICE})),{onConflict:'user_id,day,minute,device',ignoreDuplicates:true});
+ if(r.error){if(/relation|does not exist|schema cache/i.test(r.error.message))S.amOn=false;else ms.forEach(m=>pendMins.add(m))}else{S.actDaily=S.actDaily||{};const me2=S.actDaily[S.user]=S.actDaily[S.user]||{};const a=me2[TODAY]=me2[TODAY]||{mins:0,first_min:Math.min(...ms),last_min:-1,devices:[DEVICE]};ms.filter(m=>m>a.last_min).forEach(()=>a.mins++);a.last_min=Math.max(a.last_min,...ms)}}
+async function dropMins(fromTs,toTs){if(S.amOn===false||!READY)return;const a=minOf(fromTs),b=minOf(toTs);for(let m=a;m<=b;m++)pendMins.delete(m);
+ try{await sb.from('activity_minutes').delete().eq('day',TODAY).eq('device',DEVICE).gte('minute',a).lte('minute',b)}catch(e){}}
+async function addMins(fromTs,toTs){if(S.amOn===false||!READY)return;const a=minOf(fromTs),b=minOf(toTs),rows=[];for(let m=a;m<=b;m++)rows.push({day:TODAY,minute:m,device:'manual'});
+ try{await sb.from('activity_minutes').upsert(rows,{onConflict:'user_id,day,minute,device',ignoreDuplicates:true})}catch(e){}}
 let idleSince=0;
 let lastAct=Date.now(),lastTick=Date.now(),sinceAct=0,idle=false,lastSave=0,outsideNow=false;
 const targetSecs=u=>{const span=u&&u.schedule?(mins(u.schedule.end)-mins(u.schedule.start)):480;return Math.max(60,span-(S.policy.breakInside?breakAllow():0))*60};
 const trackOf=(uid,d)=>((S.track||{})[uid]||{})[d];
-const activeSecs=(uid,d)=>{const r=trackOf(uid,d);return r?r.secs:0};
+const activeSecs=(uid,d)=>{const a=((S.actDaily||{})[uid]||{})[d];if(S.amOn&&a){let m=a.mins;if(uid===S.user&&d===TODAY)m+=[...pendMins].filter(x=>x>a.last_min).length;return m*60}if(S.amOn&&uid!==S.user)return 0;const r=trackOf(uid,d);return r?r.secs:0};
 const breaksOf=(uid,d)=>((S.breaks||{})[uid]||{})[d]||[];
 const onBreak=uid=>breaksOf(uid,TODAY).find(b=>!b.end);
 const brkMins=b=>((b.end||Date.now())-b.start)/60000;
@@ -1124,8 +1138,8 @@ function trackTick(){
  S.track=S.track||{};S.track[S.user]=S.track[S.user]||{};const rec=S.track[S.user][TODAY]=S.track[S.user][TODAY]||{secs:0};
  const away=document.visibilityState!=='visible'||!document.hasFocus();
  if(away!==outsideNow){outsideNow=away;paintTrack()}
- if(now-lastAct<IDLE_MS){rec.secs+=dt;sinceAct+=dt;if(away)rec.outside=(rec.outside||0)+dt}
- else if(!idle){idle=true;idleSince=lastAct;rec.secs=Math.max(0,rec.secs-sinceAct);sinceAct=0;rec.idles=(rec.idles||0)+1;save();paintTrack()}
+ if(now-lastAct<IDLE_MS){rec.secs+=dt;sinceAct+=dt;if(away)rec.outside=(rec.outside||0)+dt;if(dt>0)pendMins.add(minOf(now));flushMins()}
+ else if(!idle){idle=true;idleSince=lastAct;dropMins(lastAct,now);rec.secs=Math.max(0,rec.secs-sinceAct);sinceAct=0;rec.idles=(rec.idles||0)+1;save();paintTrack()}
  if(now-lastSave>15000){lastSave=now;save()}
  paintTrack();
 }
@@ -1143,6 +1157,7 @@ function paintTrack(){
  const ob=onBreak(u.id);if(ob){const left=typeUsed(u.id,ob.type)-brkAllowOf(ob.type);document.querySelectorAll('[data-brkleft]').forEach(el=>{el.textContent=left<0?'فاضل '+mmss(-left):'زوّدت '+mmss(left);el.classList.toggle('over',left>0)})}
 }
 setInterval(trackTick,1000);
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushMins(true)});
 
 /* ---------- icons ---------- */
 const I=p=>`<svg viewBox="0 0 24 24">${p}</svg>`;
@@ -2060,7 +2075,7 @@ document.addEventListener('click',e=>{
   case'sendReset':sendReset(id);break;
   case'refresh':{const b=document.querySelector('[data-act=refresh]');if(b)b.classList.add('spin');if(S.viewAs){reloadAll().then(()=>{const c=document.querySelector('[data-act=refresh]');if(c)c.classList.remove('spin')});break}saveLocal();setTimeout(()=>location.reload(),150);break}
   case'idleWork':case'idleAway':{const g=S.idleGap;if(!g){modal=null;render();break}const why=val('iw-t').trim();if(a==='idleWork'&&!why){toast('اكتب كنت بتعمل إيه');break}
-   const rec=((S.track||{})[S.user]||{})[TODAY];if(a==='idleWork'&&rec)rec.secs+=Math.min(g.mins,240)*60;
+   const rec=((S.track||{})[S.user]||{})[TODAY];if(a==='idleWork'&&rec)rec.secs+=Math.min(g.mins,240)*60;if(a==='idleWork')addMins(g.from,Math.min(g.to,g.from+240*60000));
    if(rec){(rec.gaps=rec.gaps||[]).push({from:HM(g.from),to:HM(g.to),mins:g.mins,why,work:a==='idleWork'})}
    log(a==='idleWork'?`كان بعيد عن السيستم ${fmtDur(g.mins)} (${fmtTime(HM(g.from))}–${fmtTime(HM(g.to))}): ${why}`:`ما كانش شغال ${fmtDur(g.mins)} (${fmtTime(HM(g.from))}–${fmtTime(HM(g.to))})${why?': '+why:''}`,HQID);
    S.idleGap=null;modal=null;commit(a==='idleWork'?'اتحسب الوقت':'تمام');break}
