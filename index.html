@@ -534,6 +534,7 @@ label.inl{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14
 .nz-r.past{opacity:.55}
 .nz-r.sys{background:rgba(230,195,92,.06);border-radius:10px}
 .err.okmsg{color:var(--ok)}
+.dwrap{display:flex;flex-direction:column;gap:6px}.d-acts{display:flex;gap:6px}
 .sl-mods{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
 .sl-mod{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:150px;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px 14px;color:var(--text);cursor:pointer;text-align:start;font:inherit}
 .sl-mod.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.sl-mod small{display:block;color:var(--muted);font-size:12px}
@@ -1403,7 +1404,7 @@ function agenda(all){
 }
 PTABS.docs=(u,p)=>{
  const ds=S.docs.filter(d=>d.pid===p.id);
- return `<div class="row" style="justify-content:space-between"><p class="muted">لينكات الملفات المهمة: درايف، شيتس، جايدلاين.</p><button class="btn primary sm" data-act="newDoc">+ ملف</button></div>${ds.length?`<div class="dgrid">${ds.map(d=>`<a class="dcard" href="${esc(d.url)}" target="_blank" rel="noopener">${IC.docs}<span class="dc-t">${esc(d.title)}</span><span class="dc-m">${esc(U(d.by).name)} · ${esc(d.at)}</span></a>`).join('')}</div>`:emptyBox('لسه مفيش ملفات.')}`;
+ return `<div class="row" style="justify-content:space-between"><p class="muted">لينكات الملفات المهمة: درايف، شيتس، جايدلاين.</p><button class="btn primary sm" data-act="newDoc">+ ملف</button></div>${ds.length?`<div class="dgrid">${ds.map(d=>`<div class="dwrap"><a class="dcard" href="${esc(d.url)}" target="_blank" rel="noopener">${IC.docs}<span class="dc-t">${esc(d.title)}</span><span class="dc-m">${esc(U(d.by).name)} · ${esc(d.at)}</span></a>${d.by===u.id||isBoss(u)?`<div class="d-acts"><button class="btn ghost sm" data-act="docRename" data-id="${d.id}">تعديل</button><button class="btn ghost sm badb" data-act="docDel" data-id="${d.id}">مسح</button></div>`:''}</div>`).join('')}</div>`:emptyBox('لسه مفيش ملفات.')}`;
 };
 
 VIEWS.mine=u=>{
@@ -2088,6 +2089,8 @@ document.addEventListener('click',e=>{
    sb.from('day_offs').insert({user_id:UID(x.id),day:d,note:n||null}).then(({error})=>{if(error){toast(/duplicate/.test(error.message)?'اليوم ده أوف أصلًا':/relation|does not exist/.test(error.message)?'محتاج تحديث قاعدة البيانات الأول':'ما اتسجلش، جرّب تاني');return}
     notify(x.id,`${me().name} ادّتك أوف يوم ${fmtDay(d)}${n?' ('+n+')':''}`,null);log(`ادّى ${x.name} أوف يوم ${fmtDay(d)}`,HQID);modal=null;save();toast('اتسجل الأوف');reloadAll()});break}
   case'dayOffDel':{if(!isBoss(me())||S.viewAs)break;const x=U(modal.id);sb.from('day_offs').delete().eq('user_id',UID(x.id)).eq('day',id).then(({error})=>{if(error){toast('ما اتشالش');return}log(`شال أوف ${x.name} يوم ${fmtDay(id)}`,HQID);save();toast('اتشال');reloadAll().then(()=>{modal={kind:'dayoff',id:x.id};render()})});break}
+  case'docDel':{const d=S.docs.find(x=>x.id===id);if(!d||!confirm('تمسح "'+d.title+'"؟'))break;S.docs=S.docs.filter(x=>x.id!==id);log('مسح ملف "'+d.title+'"',d.pid);commit('اتمسح');break}
+  case'docRename':{const d=S.docs.find(x=>x.id===id);if(!d)break;const t=prompt('اسم الملف:',d.title);if(t==null)break;const url=prompt('اللينك:',d.url);if(url==null)break;d.title=t.trim()||d.title;d.url=url.trim()||d.url;commit('اتعدّل');break}
   case'projSet':modal={kind:'projSet',id};render();break;
   case'projSetGo':{const p=P(modal.id),pkg=+val('ps-pkg')||0,cyc=Math.min(28,Math.max(1,+val('ps-cyc')||1)),cn=Math.max(0,+val('ps-cn')||0),cl=val('ps-cl').trim();
    const ch=[];if(pkg!==p.pkg)ch.push(`الباكدج ${p.pkg} ← ${pkg}`);if(cyc!==p.cycle)ch.push(`بداية الدورة يوم ${p.cycle} ← ${cyc}`);
