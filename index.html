@@ -725,6 +725,12 @@ input,select,textarea{border-radius:12px}
 @media print{@page{size:A4;margin:0}body{background:#fff!important}#app,#toast,.toast{display:none!important}#modal.ccal{position:static!important;display:block!important}#modal.ccal .scrim,#modal.ccal .cc-bar{display:none!important}#modal.ccal .sheet{position:static!important;transform:none!important;max-height:none!important;overflow:visible!important;width:auto!important;background:#fff!important;border:0!important;box-shadow:none!important}.cp-doc{margin:0!important;max-width:none!important;box-shadow:none!important}.cp-tbl tr,.cp-wk,.cp-two{break-inside:avoid}.cp-sched{break-before:page;padding-top:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* ---------- client calendar editor ---------- */
 .pl-mat{width:100%;min-width:0;margin-top:4px;font-size:12.5px}
+.dv-box{border:1px solid color-mix(in srgb,var(--ok) 40%,var(--line));border-radius:14px;padding:10px 12px;margin:10px 0;display:grid;gap:8px}
+.dv-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dv-h small{color:var(--muted)}
+.dv-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.dv-f img{width:84px;height:84px;object-fit:cover;border-radius:10px}.dv-l{display:flex;gap:6px;flex-wrap:wrap}.dv-l a{text-decoration:none}
+.dv-up{justify-self:start;cursor:pointer}
+.dv-bar{position:relative;height:22px;border-radius:11px;background:var(--line);overflow:hidden}.dv-bar i{position:absolute;inset:0 auto 0 0;background:var(--ok);transition:width .3s}[dir=rtl] .dv-bar i{inset:0 0 0 auto}.dv-bar span{position:relative;display:block;text-align:center;font-size:12px;line-height:22px;font-weight:600}
+.cp-fin{display:grid;gap:4px;justify-items:center;text-decoration:none;color:inherit}.cp-fin img{width:86px;height:86px;object-fit:cover;border-radius:8px}.cp-fin b{font-size:10px;color:#1a7f5a}
 .cal-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:12px}
 .cal-doc{border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
 .cal-doc-o{display:grid;gap:4px;text-align:start;background:none;border:0;color:inherit;cursor:pointer;padding:0}
@@ -1342,7 +1348,7 @@ function topbar(u){
  const a=u.schedule?dayAtt(u,TODAY):null;
  let chip='';
  if(a&&a.rec&&!a.rec.out&&onBreak(u.id))chip=`<div class="shift brk"><span>☕ ${brkName(onBreak(u.id).type)}</span><b class="num" data-brkleft>…</b></div>`;
- else if(a&&a.rec&&!a.rec.out)chip=`<div class="shift on" data-trackchip title="وقت الشغل الفعلي النهارده"><span class="dot"></span><span class="lbl">شغال فعلياً</span><b class="num" data-track>${fmtDur(activeSecs(u.id,TODAY)/60)}</b><span class="lbl">من ${fmtDur(targetSecs(u)/60)}</span></div>`;
+ else if(a&&a.rec&&!a.rec.out)chip=`<div class="shift on"><span class="dot"></span><span class="lbl">حاضر من ${fmtTime(a.rec.in)}</span></div>`;
  else if(a&&a.rec&&a.rec.out)chip=`<div class="shift">انصرفت ${fmtTime(a.rec.out)}</div>`;
  return `<header class="top"><div class="mob-brand"><span class="wm sm">S99</span></div><div class="greet"><b>${esc(u.name)} <span class="handle">@${esc(u.username)}</span></b><small>${esc(u.title)} · ${todayLong}</small></div><div class="top-actions">${chip}<button class="icon-btn" data-act="refresh" aria-label="تحديث" title="تحديث">${IC.refresh}</button><button class="icon-btn" data-act="compose" aria-label="منشن حد"><span class="at">@</span></button><button class="icon-btn" data-act="hey" aria-label="التنبيهات">${IC.bell}${n?`<span class="badge num">${n}</span>`:''}</button>${INSTALLED?'':`<button class="btn ghost sm" data-act="install" title="ضيف أيقونة السيستم على الجهاز">ثبّت التطبيق</button>`}<button class="btn ghost sm" data-act="logout">خروج</button></div></header>`;
 }
@@ -1373,7 +1379,7 @@ VIEWS.home=u=>{
   else if(a.rec&&!a.rec.out&&onBreak(u.id)){const ob=onBreak(u.id);body=`<div class="brk-now"><span class="brk-ic">☕</span><div><b>في ${brkName(ob.type)}</b> من ${fmtTime(hmOf(new Date(ob.start).getHours()*60+new Date(ob.start).getMinutes()))}<div class="brk-left num" data-brkleft>…</div></div></div><button class="btn primary big" data-act="breakEnd">رجعت من ${brkName(ob.type)}</button>`}
   else if(a.rec&&!a.rec.out)body=`<div class="ci-state">حاضر من <b>${fmtTime(a.rec.in)}</b> ${a.rawLate>S.policy.grace?`<span class="chip warn">متأخر ${fmtDur(a.rawLate)}${a.ded?` · خصم ${a.ded} يوم`:''}</span>`:'<span class="chip ok">في المعاد</span>'} · الانصراف ${fmtTime(s.end)}${s.makeUp&&a.late>S.policy.grace?` · لو قعدت لحد ${fmtTime(hmOf(mins(s.end)+a.late))} الخصم يتلغي`:''}</div><div class="row clk-btns"><button class="btn big" data-act="breakAsk">بريك</button><button class="btn big" data-act="clockOut">سجّل انصراف</button></div><div class="muted" style="font-size:13px">البريك النهارده: ${Math.round(breakTotal(u.id,TODAY))}د من ${breakAllow()}د${breakOver(u.id,TODAY)>0?` · <span class="warnt">زيادة ${Math.round(breakOver(u.id,TODAY))}د</span>`:''}</div>`;
   else if(a.rec)body=`<div class="ci-state">حضرت ${fmtTime(a.rec.in)} وانصرفت ${fmtTime(a.rec.out)}. يومك خلص، شكراً.</div>`;
-  const trk=a.rec?`<div class="trk" data-trackchip><div class="trk-h"><span>وقت الشغل الفعلي</span><b class="num"><span data-track>${fmtDur(activeSecs(u.id,TODAY)/60)}</span> من ${fmtDur(targetSecs(u)/60)}</b><span class="trk-st"><span class="dot"></span><span data-trackstate>${a.rec.out?'التايمر مش شغال':'شغال'}</span></span></div><div class="bar"><i data-trackbar style="width:${Math.min(100,activeSecs(u.id,TODAY)/targetSecs(u)*100)}%"></i></div><div class="muted" style="font-size:12.5px">بيعدّ من وقت ما سجّلت حضور لحد ما تسجّل انصراف، حتى لو قفلت السيستم أو كنت شغال في برنامج تاني. البريك بس هو اللي بيتشال.</div></div>`:'';
+  const trk='';
   html+=`<section class="clock ${a.state==='pending'?'pending':''}"><div class="clock-h">${IC.att}<span>${s.type==='office'?'حضور المكتب':'حضور أونلاين'} · ${DOW[dow(TODAY)]}</span><span class="clock-now num" data-clock>${fmtTime(nowHM())}</span></div>${body}${trk}</section>`;
  }
  const mine=S.tasks.filter(t=>t.assignee===u.id&&!isClosed(t));
@@ -1857,7 +1863,7 @@ const TEN={'بوست':'photo','صورة':'photo','ريل':'reel','كوميك':'c
 const TPL={photo:'Photos',reel:'Reels',comic:'Comics',carousel:'Carousels',story:'Stories'};
 const EN_M=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const EN_D=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-function refHtml(i){let h='';const r=String(i.ref||'').trim();
+function refHtml(i){const tk=i.taskId?T(i.taskId):null,fn=finalOf(tk);if(fn)return `<a class="cp-fin" href="${esc(fn.url)}" target="_blank" rel="noopener">${fn.thumb?`<img src="${fn.thumb}" alt="">`:''}<b>FINAL ✓ ↗</b></a>`;let h='';const r=String(i.ref||'').trim();
  if(r){const urls=r.match(/https?:\/\/\S+/g)||[],txt=r.replace(/https?:\/\/\S+/g,'').trim();
   h+=urls.map(u=>{const host=(u.match(/https?:\/\/(?:www\.)?([^\/]+)/)||[])[1]||'';const nm=/instagram/.test(host)?'Instagram':/tiktok/.test(host)?'TikTok':/youtu/.test(host)?'YouTube':/drive\.google/.test(host)?'Google Drive':/facebook|fb\./.test(host)?'Facebook':host;return `<a class="cp-ref" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(nm)} ↗</b><span dir="ltr">${esc(u.replace(/^https?:\/\/(www\.)?/,'').slice(0,40))}</span></a>`}).join('');
   if(txt)h+=`<div class="cp-reft">${esc(txt)}</div>`}
@@ -1975,7 +1981,7 @@ function myAtt(u,ym){
  const tile=(k,v,cls='')=>`<div class="tile ${cls}"><div class="k">${k}</div><div class="v num">${v}</div></div>`;
  return `<section class="panel"><h3>حضوري</h3><p class="muted" style="margin:0">${schedText(u.schedule)}</p>
  <div class="tiles">${tile('أيام شغل لحد النهارده',`${r.schedSoFar}<small>من ${r.sched}</small>`)}${tile('حضرت',r.present)}${tile('وقت فعلي في الشهر',`${Math.floor(r.active/3600)}<small>ساعة${r.present?' · متوسط '+fmtDur(r.active/r.present/60)+' في اليوم':''}</small>`)}${tile('تأخير بعد السماح',r.late,r.late?'warn':'')}${tile('غياب',r.absent,r.absent?'bad':'')}${tile('خصم',`${r.ded}<small>يوم${r.amount!=null?' · '+money(r.amount):''}</small>`,r.ded?'warn':'')}</div>
- <div class="tbl-wrap"><table><thead><tr><th>اليوم</th><th>حضور</th><th>انصراف</th><th>وقت فعلي</th><th>بريك</th><th>الحالة</th><th>خصم</th></tr></thead><tbody>${days.map(d=>{const a=dayAtt(u,d);return `<tr><td>${fmtDay(d)}</td><td class="num">${a.rec?fmtTime(a.rec.in):'—'}</td><td class="num">${a.rec&&a.rec.out?fmtTime(a.rec.out):a.rec?(d===TODAY?'لسه':'<span class="chip warn">نسي</span>'):'—'}</td><td class="num">${a.rec?activeChip(u,d):'—'}</td><td class="num">${brkCell(u,d)}</td><td>${stateChip(a)}</td><td class="num">${a.ded?a.ded+' يوم':'—'}</td></tr>`}).join('')||'<tr><td colspan="5" class="muted">لسه مفيش أيام.</td></tr>'}</tbody></table></div></section>`;
+ <div class="tbl-wrap"><table><thead><tr><th>اليوم</th><th>حضور</th><th>انصراف</th><th>ساعات</th><th>بريك</th><th>الحالة</th><th>خصم</th></tr></thead><tbody>${days.map(d=>{const a=dayAtt(u,d);return `<tr><td>${fmtDay(d)}</td><td class="num">${a.rec?fmtTime(a.rec.in):'—'}</td><td class="num">${a.rec&&a.rec.out?fmtTime(a.rec.out):a.rec?(d===TODAY?'لسه':'<span class="chip warn">نسي</span>'):'—'}</td><td class="num">${a.rec?activeChip(u,d):'—'}</td><td class="num">${brkCell(u,d)}</td><td>${stateChip(a)}</td><td class="num">${a.ded?a.ded+' يوم':'—'}</td></tr>`}).join('')||'<tr><td colspan="5" class="muted">لسه مفيش أيام.</td></tr>'}</tbody></table></div></section>`;
 }
 function brkCell(x,d){const L=breaksOf(x.id,d);if(!L.length)return'—';const t=breakTotal(x.id,d),o=breakOver(x.id,d),live=onBreak(x.id)&&d===TODAY;return `<span class="chip ${o>0?'warn':''}" title="${esc(L.map(b=>brkName(b.type)+' '+Math.round(brkMins(b))+'د').join('، '))}">${live?'☕ ':''}${Math.round(t)}د${o>0?' · +'+Math.round(o):''}</span>`}
 function activeChip(x,d){const s=activeSecs(x.id,d),tg=targetSecs(x),pct=s/tg;const live=x.id===S.user&&d===TODAY;return `<span class="chip ${pct>=0.9?'ok':pct>=0.6?'':'warn'}">${live?'<span data-track>':''}${fmtDur(s/60)}${live?'</span>':''} · ${Math.round(pct*100)}%</span>`}
@@ -1985,7 +1991,7 @@ function teamAtt(u,ym){
  const rows=ppl.map(x=>{const r=monthSummary(x,ym),a=dayAtt(x,TODAY);
   const today=ym===THIS_M?(a.state==='off'?(a.off?`<span class="chip mut">أوف · ${esc(U(a.off.by).name)}</span>`:'<span class="chip mut">مش يومه</span>'):a.state==='pending'?(flexAtt(x)?'<span class="chip mut">لسه ما بدأتش</span>':'<span class="chip bad">لسه</span>'):`<span class="chip ${a.state==='late'?'warn':'ok'}">${fmtTime(a.rec.in)}${a.rec.out?' ← '+fmtTime(a.rec.out):''}</span>${onBreak(x.id)?' <span class="chip">☕ بريك</span>':''}`):'';
   return `<tr><td><div class="person">${av(x.id)}<span>${esc(x.name)}<small>${flexAtt(x)?flexLabel(x):(x.schedule.type==='office'?'مكتب':'أونلاين')+' · '+fmtTime(x.schedule.start)}</small></span></div></td>${ym===THIS_M?`<td>${today}</td>`:''}<td class="num">${r.present} من ${r.schedSoFar}</td><td class="num">${ym===THIS_M&&(S.att[x.id]||{})[TODAY]?activeChip(x,TODAY)+'<br>':''}<span class="muted" style="font-size:12px">متوسط ${r.present?fmtDur(r.active/r.present/60):'—'}</span></td><td class="num">${r.late?`<span class="chip warn">${r.late}</span>`:'—'}</td><td class="num">${r.absent?`<span class="chip bad">${r.absent}</span>`:'—'}</td><td class="num">${r.noOut?`<span class="chip warn">${r.noOut}</span>`:'—'}</td><td class="num">${r.ded?r.ded+' يوم':'—'}</td>${adm?`<td class="num">${x.salary?money(x.salary):'<span class="muted">مش متحدد</span>'}</td><td class="num">${r.amount!=null?(r.amount?money(r.amount):'—'):'—'}</td><td class="num"><b>${x.salary?money(x.salary-(r.amount||0)):'—'}</b></td><td><div class="row"><button class="btn ghost sm" data-act="editSched" data-id="${x.id}">الجدول والمرتب</button><button class="btn ghost sm" data-act="dayLog" data-id="${x.id}">الأيام</button><button class="btn ghost sm" data-act="dayOff" data-id="${x.id}">أوف</button><button class="btn ghost sm" data-act="ded" data-id="${x.id}">خصم</button></div></td>`:`<td><div class="row">${isBoss(u)?`<button class="btn ghost sm" data-act="editSched" data-id="${x.id}">الجدول</button><button class="btn ghost sm" data-act="dayOff" data-id="${x.id}">أوف</button><button class="btn ghost sm" data-act="ded" data-id="${x.id}">خصم</button>`:''}<button class="btn ghost sm" data-act="dayLog" data-id="${x.id}">الأيام</button></div></td>`}</tr>`}).join('');
- return `<section class="panel"><h3>حضور التيم · ${monthName(ym)}</h3><div class="tbl-wrap"><table><thead><tr><th>الاسم</th>${ym===THIS_M?'<th>النهارده</th>':''}<th>حضر</th><th>وقت فعلي</th><th>تأخير</th><th>غياب</th><th>نسي انصراف</th><th>خصم</th>${adm?'<th>المرتب</th><th>قيمة الخصم</th><th>الصافي</th><th></th>':'<th></th>'}</tr></thead><tbody>${rows}</tbody></table></div>${adm?'<p class="muted" style="margin:0;font-size:12.5px">المرتبات بتظهر ليك انت بس. فاطمة ويمنى بيشوفوا المواعيد والأيام من غير فلوس.</p>':''}</section>`;
+ return `<section class="panel"><h3>حضور التيم · ${monthName(ym)}</h3><div class="tbl-wrap"><table><thead><tr><th>الاسم</th>${ym===THIS_M?'<th>النهارده</th>':''}<th>حضر</th><th>ساعات</th><th>تأخير</th><th>غياب</th><th>نسي انصراف</th><th>خصم</th>${adm?'<th>المرتب</th><th>قيمة الخصم</th><th>الصافي</th><th></th>':'<th></th>'}</tr></thead><tbody>${rows}</tbody></table></div>${adm?'<p class="muted" style="margin:0;font-size:12.5px">المرتبات بتظهر ليك انت بس. فاطمة ويمنى بيشوفوا المواعيد والأيام من غير فلوس.</p>':''}</section>`;
 }
 const dedTxt=d=>d===1?'يوم':d===0.5?'نص يوم':'ربع يوم';
 function dedList(u,ym,only){const L=(S.deds||[]).filter(x=>x.day.slice(0,7)===ym&&(!only||x.uid===only)).sort((a,b)=>b.day.localeCompare(a.day));
@@ -1999,7 +2005,7 @@ function policyBox(u){
  <div class="rl"><span>غياب من غير إذن</span><b class="num">خصم ${p.absence} يوم</b></div>
  <div class="rl"><span>اليومية</span><b>${p.divisor==='30'?'المرتب ÷ 30':'المرتب ÷ أيام شغله في الشهر'}</b></div>
  <div class="rl"><span>البريك في اليوم (${S.policy.breakInside?'من ضمن الشيفت':'زيادة على الشيفت'})</span><b>${S.policy.breaks.map(b=>esc(b.name)+' '+b.mins+'د').join(' + ')} = ${breakAllow()} دقيقة</b></div>
- <div class="rl"><span>الوقت الفعلي</span><b>من الحضور للانصراف، حتى لو السيستم مقفول. البريك بيتشال منه.</b></div>
+ <div class="rl"><span>ساعات الشغل</span><b>من الحضور للانصراف، والبريك بيتشال منها</b></div>
  <div class="rl"><span>نسيت تسجّل انصراف</span><b>بيتعلّم ويتراجع، من غير خصم أوتوماتيك</b></div>
  </div></section>`;
 }
@@ -2010,11 +2016,58 @@ VIEWS.team=u=>{
  return `<div class="page-head"><div><h2>الحسابات والصلاحيات</h2><p>إنت بس اللي بتشوف الصفحة دي.</p></div></div>
  ${S.users.some(x=>!x.active)?`<section class="panel" style="border-color:var(--accent)"><h3>مستنيين التفعيل</h3>${S.users.filter(x=>!x.active).map(x=>{const h=hintFor(x.username);return `<div class="sl-row">${av(x.id)}<div class="sl-m"><b>${esc(x.name)} <span class="handle">@${esc(x.username)}</span></b><small>${h?`هيتفعّل كـ ${esc(h.title)} وينضاف لـ ${h.projects.length} مشروع`:'هيتفعّل كـ "تيم". حدد صلاحيته ومشاريعه بعد التفعيل.'}</small></div><button class="btn primary sm" data-act="toggleUser" data-id="${x.id}">فعّل</button></div>`}).join('')}</section>`:''}
  ${resetsBox(u)?`<section class="panel"><h3>طلبات نسيان كلمة السر</h3><div class="alerts">${resetsBox(u)}</div></section>`:''}
+ <section class="panel"><h3>📁 ربط الدرايف <span class="cnt">${driveApi()?'متربط ✓':'مش متربط'}</span></h3><p class="muted" style="margin:0 0 8px;font-size:13px">الفايلات النهائية بتترفع على درايف S99 في: S99 Content / العميل / الشهر / Final. الصق هنا رابط الـWeb app بتاع سكريبت الدرايف.</p><form class="row" data-form="dapi" style="gap:8px;flex-wrap:wrap"><input id="dapi" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(driveApi())}" style="flex:1;min-width:220px"><button class="btn primary sm" type="submit">${driveApi()?'حدّث':'اربط'}</button></form></section>
  <p class="hint">أي حد جديد بيعمل حسابه بنفسه من صفحة الدخول (حساب جديد)، وبيظهر هنا تفعّله.</p>
  <section class="panel"><div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>مشاريع</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>
  <section class="panel"><h3>كل صلاحية بتعمل إيه</h3><div class="perm">${Object.values(ROLES).map(r=>`<span><b>${r.label}:</b> ${r.desc}</span>`).join('')}</div></section>`;
 };
 
+
+/* ---------- final files → Google Drive (S99 account): upload after Approved, link goes to the publisher ---------- */
+const driveApi=()=>(S.policy||{}).driveApi||'';
+const finalOf=t=>(t&&t.refs||[]).find(r=>r.final)||null;
+const canUpFinal=(u,t)=>!!t&&!!u&&!!driveApi()&&t.kind==='content'&&['approved','published'].includes(t.status)&&!S.viewAs&&(t.assignee===u.id||isBoss(u)||u.role==='publisher');
+async function driveCall(body){const{data}=await sb.auth.getSession();const token=data.session&&data.session.access_token;const r=await fetch(driveApi(),{method:'POST',redirect:'follow',body:JSON.stringify(Object.assign({},body,{token}))});return r.json()}
+function thumbOf(file){return new Promise(res=>{const url=URL.createObjectURL(file);let fin=false;const done=src=>{if(fin)return;fin=true;URL.revokeObjectURL(url);res(src)};
+ const draw=(el,w,h)=>{if(!w||!h)return null;const k=Math.min(1,360/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(el,0,0,c.width,c.height);try{return c.toDataURL('image/jpeg',.7)}catch(e){return null}};
+ if(/^image\//.test(file.type)){const im=new Image();im.onload=()=>done(draw(im,im.naturalWidth,im.naturalHeight));im.onerror=()=>done(null);im.src=url;return}
+ if(/^video\//.test(file.type)){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;v.onloadedmetadata=()=>{try{v.currentTime=Math.min(1,(v.duration||2)/3)}catch(e){done(null)}};v.onseeked=()=>done(draw(v,v.videoWidth,v.videoHeight));v.onerror=()=>done(null);setTimeout(()=>done(null),9000);return}
+ done(null)})}
+const UPS={};
+function upPaint(id){const x=UPS[id];document.querySelectorAll(`[data-upbar="${id}"]`).forEach(el=>{el.hidden=!x;if(x){el.querySelector('i').style.width=(x.pct||0)+'%';el.querySelector('span').textContent=x.msg||((x.pct||0)+'%')}})}
+function chunkPut(url,blob,range,onProg){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Range',range);x.upload.onprogress=e=>onProg&&onProg(e.loaded);x.onload=()=>ok({status:x.status,text:x.responseText});x.onerror=()=>no(new Error('network'));x.send(blob)})}
+async function chunkUp(url,file,tid){const CH=8*1024*1024;let start=0;
+ while(start<file.size){const end=Math.min(file.size,start+CH);let r=null,tries=0;
+  while(!r){try{r=await chunkPut(url,file.slice(start,end),`bytes ${start}-${end-1}/${file.size}`,l=>{const done=start+l;UPS[tid]={pct:Math.round(done/file.size*100),msg:Math.round(done/file.size*100)+'% · '+(done/1048576).toFixed(0)+' من '+(file.size/1048576).toFixed(0)+' ميجا'};upPaint(tid)})}catch(e){if(++tries>=4)throw e;await new Promise(w=>setTimeout(w,2000*tries))}}
+  if(r.status===308){start=end;continue}
+  if(r.status===200||r.status===201){const j=JSON.parse(r.text||'{}');return{id:j.id}}
+  throw new Error('drive '+r.status)}
+ throw new Error('empty file')}
+async function driveUpload(t,file){const u=me(),p=P(t.pid);if(!canUpFinal(u,t)){toast('الرفع متاح بعد الـApproved');return}
+ if(UPS[t.id]){toast('فيه رفع شغال على التاسك ده');return}if(!file||!file.size){toast('الفايل فاضي');return}
+ const d=t.pubDate||t.planDate||t.due||TODAY,ext=(file.name.match(/\.[a-z0-9]{2,5}$/i)||[''])[0];
+ const meta={client:p.name,month:d.slice(0,7),kind:'final',name:`${d} · ${t.title}${ext}`,mime:file.type||'application/octet-stream',size:file.size,note:'S99 HQ · '+p.name+' · '+t.title+' · رفعه '+u.name};
+ UPS[t.id]={pct:0,msg:'بيجهّز…'};upPaint(t.id);
+ try{const thumb=await thumbOf(file);let fin=null;
+  try{const s=await driveCall(Object.assign({action:'session',origin:location.origin},meta));if(!s.ok)throw new Error(s.error);
+   const up=await chunkUp(s.url,file,t.id);UPS[t.id]={pct:100,msg:'بيخلّص…'};upPaint(t.id);fin=await driveCall({action:'finish',fileId:up.id})}
+  catch(err){if(file.size>35*1024*1024)throw err;UPS[t.id]={pct:60,msg:'بيرفع…'};upPaint(t.id);
+   const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(file)});
+   fin=await driveCall(Object.assign({action:'small',b64},meta))}
+  if(!fin||!fin.ok)throw new Error(fin&&fin.error||'drive');
+  t.refs=(t.refs||[]).filter(r=>!r.final).concat([{url:fin.url,label:'الفايل النهائي · درايف',final:1,dl:fin.dl,folder:fin.folder,thumb:thumb||null,name:fin.name,type:file.type,at:nowStamp(),by:u.id}]);
+  t.link=fin.url;
+  const pub=t.pubDate?`${fmtDay(t.pubDate)}${t.pubTime?' '+fmtTime(t.pubTime):''}`:'';
+  notify('yumna',`✅ الفايل النهائي جاهز على الدرايف: ${p.name} · ${t.title}${pub?' · ينزل '+pub:''}\n${fin.url}`,{t:'task',id:t.id});
+  log(`رفع الفايل النهائي "${t.title}" على الدرايف`,t.pid);
+  delete UPS[t.id];commit('اترفع على الدرايف ✓ ووصل ليمنى')
+ }catch(err){delete UPS[t.id];upPaint(t.id);console.warn('drive',err);toast('ما اترفعش: '+String(err&&err.message||err).slice(0,80))}}
+function driveBox(t,u){if(t.kind!=='content')return'';const f=finalOf(t),can=canUpFinal(u,t);
+ if(!f&&!can)return driveApi()||!['approved','published'].includes(t.status)?'':'';
+ return `<div class="dv-box"><div class="dv-h"><b>📁 الفايل النهائي على الدرايف</b>${f?`<small>${esc(U(f.by).name)} · ${fmtDay(f.at.slice(0,10))} ${fmtTime(f.at.slice(11,16))}</small>`:''}</div>
+  ${f?`<div class="dv-f">${f.thumb?`<img src="${f.thumb}" alt="">`:''}<div class="dv-l"><a class="btn primary sm" href="${esc(f.url)}" target="_blank" rel="noopener">افتح على الدرايف</a>${f.dl?`<a class="btn ghost sm" href="${esc(f.dl)}" target="_blank" rel="noopener">⬇ تنزيل</a>`:''}${f.folder?`<a class="btn ghost sm" href="${esc(f.folder)}" target="_blank" rel="noopener">الفولدر</a>`:''}</div></div>`:`<p class="muted" style="margin:0 0 6px;font-size:13px">اتعمله Approved ✓ ارفع الفايل النهائي بالجودة الأصلية، وهيروح ليمنى على طول.</p>`}
+  ${can?`<label class="btn ${f?'ghost':'primary'} sm dv-up"><input type="file" accept="video/*,image/*" data-dup="${t.id}" hidden>${f?'ارفع نسخة جديدة':'⬆ ارفع الفايل النهائي'}</label>`:''}
+  <div class="dv-bar" data-upbar="${t.id}" ${UPS[t.id]?'':'hidden'}><i style="width:${(UPS[t.id]||{}).pct||0}%"></i><span>${(UPS[t.id]||{}).msg||''}</span></div></div>`}
 
 /* ================= client calendars: a small Canva inside the system (Ahmed & Fatma) ================= */
 const CAL_W=794,CAL_H=1123;
@@ -2255,12 +2308,12 @@ function taskModal(t,u){
   if(canReopen(u,t))parts.push(`<div class="row"><span style="flex:1">${ST[t.status].label}. اكتشفت إنه لسه مخلصش؟</span><button class="btn sm warnb" data-act="mode" data-id="reopen">ما خلصش، رجّعه</button></div>`);
   if(parts.length)act=`<div class="actbox">${parts.join('')}</div>`;
  }
- const links=[...t.refs.map(r=>`<a class="lnk" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)}</a>`),t.link?`<a class="lnk" href="${esc(t.link)}" target="_blank" rel="noopener">التسليم</a>`:'',t.postLink?`<a class="lnk" href="${esc(t.postLink)}" target="_blank" rel="noopener">البوست المنشور</a>`:''].filter(Boolean).join('');
+ const links=[...t.refs.filter(r=>!r.final).map(r=>`<a class="lnk" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)}</a>`),t.link&&!finalOf(t)?`<a class="lnk" href="${esc(t.link)}" target="_blank" rel="noopener">التسليم</a>`:'',t.postLink?`<a class="lnk" href="${esc(t.postLink)}" target="_blank" rel="noopener">البوست المنشور</a>`:''].filter(Boolean).join('');
  const tools=boss?`<div class="row"><button class="btn ghost sm" data-act="editTask" data-id="${t.id}">تعديل</button>${isBoss(u)?`<button class="btn ghost sm badb" data-act="mode" data-id="delete">حذف</button>`:''}</div>`:'';
  const p=P(t.pid);
  return `<div class="scrim" data-act="close"></div><div class="sheet">
   <div class="sheet-h"><div><div class="tc-top" style="margin-bottom:4px"><span class="pchip" style="--pc:${p.color}">${esc(p.name)}</span><span>${esc(t.list)}</span><span>·</span><span>${esc(t.type)}</span>${t.priority==='high'?'<span class="tag hi">عاجل</span>':''}</div><h2>${esc(t.title)}</h2><div style="margin-top:8px"><span class="pill" style="--c:${st.c}">${st.label}</span></div></div><button class="x" data-act="close" aria-label="قفل">×</button></div>
-  <div class="steps">${steps}</div>${flag}
+  <div class="steps">${steps}</div>${flag}${driveBox(t,u)}
   <div class="info"><div><small>المسؤول</small><b>${esc(U(t.assignee).name)}</b></div><div><small>المراجعة</small><b>${esc(U(t.reviewer).name)}</b></div><div><small>الديدلاين</small><b class="num ${isLate(t)?'due late':''}">${fmtDay(t.due)} ${fmtTime(t.time)}</b></div><div><small>جولات التعديل</small><b class="num">${t.revisions}</b></div></div>
   ${act}
   ${t.brief?`<div><div class="sec-t">البريف</div><div class="brief">${withMentions(t.brief)}</div></div>`:''}
@@ -2306,7 +2359,7 @@ function schedModal(x){
 }
 function dayLogModal(x){
  const ym=S.month||THIS_M;const ds=monthDates(ym).filter(d=>d<=TODAY&&(isScheduled(x,d)||(S.att[x.id]||{})[d])).reverse();
- return sheet('أيام '+esc(x.name)+' · '+monthName(ym),`<p class="muted" style="margin:0">${schedText(x.schedule)}</p><div class="tbl-wrap"><table><thead><tr><th>اليوم</th><th>حضور</th><th>انصراف</th><th>وقت فعلي</th><th>بريك</th><th>الحالة</th><th>خصم</th>${isBoss(me())?'<th></th>':''}</tr></thead><tbody>${ds.map(d=>{const a=dayAtt(x,d);return `<tr><td>${fmtDay(d)}</td><td class="num">${a.rec?fmtTime(a.rec.in):'—'}</td><td class="num">${a.rec&&a.rec.out?fmtTime(a.rec.out):a.rec&&d<TODAY?'<span class="chip warn">نسي</span>':'—'}</td><td class="num">${a.rec?activeChip(x,d):'—'}</td><td class="num">${brkCell(x,d)}</td><td>${stateChip(a)}</td><td class="num">${a.ded?a.ded+' يوم':'—'}</td>${isBoss(me())?`<td><button class="btn ghost sm" data-act="fixDay" data-id="${x.id}" data-day="${d}">تعديل</button></td>`:''}</tr>`}).join('')}</tbody></table></div>`);
+ return sheet('أيام '+esc(x.name)+' · '+monthName(ym),`<p class="muted" style="margin:0">${schedText(x.schedule)}</p><div class="tbl-wrap"><table><thead><tr><th>اليوم</th><th>حضور</th><th>انصراف</th><th>ساعات</th><th>بريك</th><th>الحالة</th><th>خصم</th>${isBoss(me())?'<th></th>':''}</tr></thead><tbody>${ds.map(d=>{const a=dayAtt(x,d);return `<tr><td>${fmtDay(d)}</td><td class="num">${a.rec?fmtTime(a.rec.in):'—'}</td><td class="num">${a.rec&&a.rec.out?fmtTime(a.rec.out):a.rec&&d<TODAY?'<span class="chip warn">نسي</span>':'—'}</td><td class="num">${a.rec?activeChip(x,d):'—'}</td><td class="num">${brkCell(x,d)}</td><td>${stateChip(a)}</td><td class="num">${a.ded?a.ded+' يوم':'—'}</td>${isBoss(me())?`<td><button class="btn ghost sm" data-act="fixDay" data-id="${x.id}" data-day="${d}">تعديل</button></td>`:''}</tr>`}).join('')}</tbody></table></div>`);
 }
 function fixDayModal(){
  const x=U(modal.id),d=modal.day,rec=(S.att[x.id]||{})[d]||{in:'',out:''};
@@ -2419,7 +2472,7 @@ function renderInner2(va){
  if(!modal&&!va){const dm=(S.directs||[]).find(d=>d.to===u.id&&!d.readAt);if(dm)modal={kind:'dmShow',id:dm.id}}
  if((S.view==='sales'&&!(inSales(u)||isBoss(u)))||(S.view==='pages'&&!(isMod(u)||seesAll(u))))S.view='home';
  if(!va){if(u.id==='yumna')digest();salesChecks(u)}
- app.innerHTML=`<div class="shell">${sidebar(u)}<main class="main">${va?`<div class="viewas">👁 بتشوف السيستم زي ما <b>${esc(u.name)}</b> شايفه (${esc(u.title||u.role)}). ده عرض بس، أي حاجة تعملها هنا ما بتتحفظش.<button class="btn primary sm" data-act="viewAsExit">رجوع لحسابي</button></div>`:''}${topbar(u)}<div class="idle-banner" data-idlebanner ${tracking()&&idle?'':'hidden'}>التايمر واقف علشان مفيش حركة في السيستم من نص ساعة. أول ما ترجع هيسألك كنت بتعمل إيه.</div><div class="page">${VIEWS[S.view](u)}</div></main>${bottomNav(u)}</div>`;
+ app.innerHTML=`<div class="shell">${sidebar(u)}<main class="main">${va?`<div class="viewas">👁 بتشوف السيستم زي ما <b>${esc(u.name)}</b> شايفه (${esc(u.title||u.role)}). ده عرض بس، أي حاجة تعملها هنا ما بتتحفظش.<button class="btn primary sm" data-act="viewAsExit">رجوع لحسابي</button></div>`:''}${topbar(u)}<div class="page">${VIEWS[S.view](u)}</div></main>${bottomNav(u)}</div>`;
  const st=document.getElementById('stream');if(st)st.scrollTop=st.scrollHeight;
  renderModal();paintTrack();
 }
@@ -2601,6 +2654,7 @@ document.addEventListener('submit',e=>{
    authBusy(true);authMsg('');
    signUp(nm,un,pw,ph).then(ses=>{if(ses)startSession(ses);else{S.authTab='in';loginErr='اتعمل الحساب. ادخل بيه دلوقتي.';S.loginOk=true;render()}})
     .catch(e=>{authBusy(false);authMsg(/registered|exists/i.test(e.message)?'اسم المستخدم ده اتعمل بيه حساب قبل كده. لو ده حسابك ادخل من "دخول"، ولو نسيت كلمة السر دوس "نسيت كلمة السر؟".':authErr(e))});break}
+  case'dapi':{const v=val('dapi').trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){toast('ده مش رابط Apps Script');return}S.policy.driveApi=v;commit('اتربط الدرايف ✓');setTimeout(async()=>{try{const r=await fetch(v).then(x=>x.json());toast(r&&r.ok?'الدرايف شغال ✓':'الرابط مش بيرد صح')}catch(e){toast('مش قادر أوصل للرابط، اتأكد من خطوة Anyone')}},600);break}
   case'napi':{const v=val('napi').trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){toast('ده مش رابط Apps Script');return}S.policy.naserApi=v;commit('اتربط الشيت');setTimeout(syncNaser,800);break}
   case'newtask':{if(val('n-who')==='naser'&&naserBlocked(val('n-date'))&&modal.naserOk!==val('n-date')){modal.naserOk=val('n-date');toast('ناصر مش متاح يوم '+fmtDay(val('n-date'))+' حسب الشيت بتاعه. لو متأكد دوس حفظ تاني');return}const title=val('n-title'),pid=val('n-pid'),type=val('n-type');const t={id:newId(),pid,list:val('n-list'),title,type,kind:CONTENT_TYPES.includes(type)?'content':'todo',assignee:val('n-who'),reviewer:val('n-rev'),due:val('n-date'),time:val('n-time'),priority:val('n-pri'),brief:val('n-brief'),refs:[],link:'',postLink:'',revisions:0,comments:[],status:'new'};S.tasks.push(t);const p=P(pid);if(!p.members.includes(t.assignee)&&!seesAll(U(t.assignee)))p.members.push(t.assignee);log(`نزّل "${title}" على ${U(t.assignee).name}`,pid);notify(t.assignee,`نزّل عليك "${title}" · ${fmtDay(t.due)} ${fmtTime(t.time)}`,{t:'task',id:t.id});notify(mentionsIn(t.brief).filter(x=>x!==t.assignee),`منشنك في بريف "${title}"`,{t:'task',id:t.id});done(`نزل لـ${U(t.assignee).name} ووصله تنبيه`);if(t.assignee==='naser'&&naserApi()&&isBoss(me())&&!naserDay(t.due))naserBook(t.due,P(pid).name);break}
   case'edittask':{if(val('n-who')==='naser'&&naserBlocked(val('n-date'))&&modal.naserOk!==val('n-date')){modal.naserOk=val('n-date');toast('ناصر مش متاح يوم '+fmtDay(val('n-date'))+' حسب الشيت بتاعه. لو متأكد دوس حفظ تاني');return}const t=T(modal.id);const old=t.assignee;const type=val('n-type');Object.assign(t,{pid:val('n-pid'),list:val('n-list'),title:val('n-title'),type,kind:CONTENT_TYPES.includes(type)?'content':'todo',assignee:val('n-who'),reviewer:val('n-rev'),due:val('n-date'),time:val('n-time'),priority:val('n-pri'),brief:val('n-brief')});notify(t.assignee,old===t.assignee?`عدّل "${t.title}"`:`حوّل عليك "${t.title}"`,{t:'task',id:t.id});modal={kind:'task',id:t.id};commit('اتحفظ');break}
@@ -2642,6 +2696,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;r
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;
  if(el.dataset.ccf){const pl=(S.plans||{})[el.dataset.plk];if(pl){pl[el.dataset.ccf]=el.value;save();renderModal()}return}
  if(el.dataset.refimg){const pl=(S.plans||{})[el.dataset.plk],it=pl&&pl.items.find(x=>x.id===el.dataset.refimg),fl=el.files&&el.files[0];if(it&&fl)shrink(fl).then(d=>{if(d){it.refImg=d;commit('اتحطت')}});return}
+ if(el.dataset.dup){const tk=T(el.dataset.dup),fl=el.files&&el.files[0];el.value='';if(tk&&fl)driveUpload(tk,fl);return}
  if(el.dataset.plogo){const p=P(el.dataset.plogo),fl=el.files&&el.files[0];if(p&&fl&&isBoss(me()))shrink(fl).then(d=>{if(!d)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,240,240);const sq=Math.abs(im.width-im.height)/Math.max(im.width,im.height)<0.08,k=sq?Math.max(240/im.width,240/im.height):Math.min(240/im.width,240/im.height)*0.84,w=im.width*k,h=im.height*k;g.imageSmoothingQuality='high';g.drawImage(im,(240-w)/2,(240-h)/2,w,h);p.logo=c.toDataURL('image/jpeg',.9);commit('اتحط اللوجو')};im.src=d});return}
  if(el.dataset.lf){const l=(S.leads||[]).find(x=>x.id===el.dataset.lf);if(l&&isBoss(me())){l.fs=el.value;commit('اتحدّث')}return}
  if(el.dataset.pl){const pl=(S.plans||{})[el.dataset.pl],it=pl&&pl.items.find(x=>x.id===el.dataset.it);if(!it)return;it[el.dataset.f]=el.value;if(el.dataset.f==='type'){if(!it.whoSet)it.who=el.value==='ريل'?'editor':'designer';if(!it.platSet)it.platform=defPlat(el.value)}if(el.dataset.f==='platform')it.platSet=true;if(el.dataset.f==='mat'&&it.taskId){const tk=T(it.taskId);if(tk&&!tk.link)tk.link=el.value}if(el.dataset.f==='who')it.whoSet=true;save();if(['date','type','time'].includes(el.dataset.f))render();return}
