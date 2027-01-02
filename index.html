@@ -776,6 +776,7 @@ input,select,textarea{border-radius:12px}
 .vr-up p{margin:0 0 8px;font-size:13px;color:var(--muted)}.vr-zoom{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.vr-zoom img{max-width:94vw;max-height:92vh;border-radius:10px}
 .mv-rev{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.mv-rev textarea{width:100%}.mv-vs{display:flex;gap:6px;overflow-x:auto}.mv-v{border:2px solid var(--line);background:none;border-radius:10px;padding:3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:inherit;font-size:11.5px}.mv-v img{width:54px;height:66px;object-fit:cover;border-radius:7px}.mv-v.on{border-color:var(--accent)}
 .fl-row{display:flex;gap:6px;padding:0 12px 10px;width:100%}.fl-row input{flex:1;min-width:0;padding:6px 10px;font-size:13px}.trow.nfin{flex-wrap:wrap;border-inline-start:3px solid var(--ok)}.trow.closed .trow-title{text-decoration:line-through;opacity:.7}
+.snd-set{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .spk-sep{margin:14px 2px 2px;font-size:13px;color:var(--muted);font-weight:700}.spk-c.done{opacity:.75}
 .spk{display:flex;flex-direction:column;gap:8px}.spk-c{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.spk-c.live{border-color:var(--accent)}.spk-m{flex:1;display:flex;flex-direction:column;min-width:0}.spk-m small{color:var(--muted);font-size:12.5px}
 .sh-ed>label{order:-2}.sh-ed #sh-ref{order:-1}
@@ -1251,6 +1252,31 @@ const byTime=(a,b)=>(a.due+a.time).localeCompare(b.due+b.time);
 const normUrl=v=>{v=v.trim();if(!v)return'';return /^https?:\/\//i.test(v)?v:'https://'+v};
 const av=(id,cls='xs')=>`<span class="av ${cls}" title="${esc(U(id).name)}">${ini(U(id).name)}</span>`;
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;document.getElementById('toast').appendChild(el);setTimeout(()=>el.remove(),3400)}
+
+/* ---------- notification sounds + system notifications ---------- */
+let AC=null,NSEEN=null;
+const sndOn=()=>{try{return localStorage.getItem('s99snd')!=='0'}catch(_){return true}};
+function acx(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(_){return null}}
+document.addEventListener('pointerdown',()=>acx(),{once:true,capture:true});
+function tones(seq,vol){const a=acx();if(!a)return;let t=a.currentTime+.02;seq.forEach(([f,d,type])=>{const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.25,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);t+=d*.85})}
+const SOUNDS={
+ urgent:[[988,.14,'square'],[1319,.14,'square'],[988,.14,'square'],[1319,.22,'square']],
+ mention:[[1047,.12],[1319,.12],[1568,.24]],
+ task:[[784,.16],[988,.26]],
+ fix:[[659,.18,'triangle'],[523,.18,'triangle'],[440,.3,'triangle']],
+ ok:[[523,.12],[659,.12],[784,.12],[1047,.3]],
+ ding:[[880,.25]]};
+function notifKind(n){const x=n.text||'';if(/عاجل|⏰|متأخر/.test(x))return'urgent';if(/منشنك|@/.test(x))return'mention';if(/تعديل|رجع/.test(x))return'fix';if(/اتعتمد|اعتمد|✓|✅/.test(x))return'ok';if(/نزلك|تاسك|فيرجن|🖼/.test(x))return'task';return'ding'}
+const NLABEL={urgent:'⚠️ مهم',mention:'@ منشن',task:'📌 شغل جديد',fix:'✎ تعديل',ok:'✓ اتعتمد',ding:'🔔 S99'};
+function notifSound(){if(!S.user)return;const mine=S.notifs.filter(n=>n.to===S.user&&!n.read);
+ if(NSEEN===null||NSEEN.u!==S.user){NSEEN={u:S.user,ids:new Set(mine.map(n=>n.id))};return}
+ const fresh=mine.filter(n=>!NSEEN.ids.has(n.id));fresh.forEach(n=>NSEEN.ids.add(n.id));if(!fresh.length)return;
+ const order=['urgent','mention','fix','task','ok','ding'],k=order.find(o=>fresh.some(n=>notifKind(n)===o))||'ding';
+ if(sndOn())tones(SOUNDS[k],k==='urgent'?.3:.22);
+ try{if(navigator.vibrate)navigator.vibrate(k==='urgent'?[120,60,120,60,200]:[120])}catch(_){}
+ try{if('Notification' in window&&Notification.permission==='granted'&&(document.hidden||!document.hasFocus()))fresh.slice(-3).forEach(n=>{const title=NLABEL[notifKind(n)]+' · S99 HQ',opt={body:String(n.text||'').slice(0,180),tag:n.id,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',vibrate:[120,60,120]};if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,opt)).catch(()=>{});else{const nt=new Notification(title,opt);nt.onclick=()=>{window.focus();nt.close()}}})}catch(_){}}
+function soundSettings(){const perm='Notification' in window?Notification.permission:'na';
+ return `<div class="snd-set"><button class="btn ghost sm" data-act="sndToggle">${sndOn()?'🔊 الصوت شغال':'🔇 الصوت مقفول'}</button>${perm==='default'?'<button class="btn primary sm" data-act="notifPerm">🔔 فعّل إشعارات الجهاز</button>':perm==='granted'?'<span class="chip ok">🔔 إشعارات الجهاز شغالة</span>':''}<button class="btn ghost sm" data-act="sndTest">جرّب الصوت</button></div>`}
 function notify(to,text,ref){(Array.isArray(to)?to:[to]).forEach(t=>{if(!t||t===S.user)return;S.notifs.push({id:newId(),to:t,from:S.user,text,ref:ref||null,at:fmtTime(nowHM()),read:false})})}
 const PRIV_LOG=/^(ما كانش|سجّل حضور|انصرف|خرج |رجع من|عدّل حضور|ادّى .*أوف|شال أوف|سجّل غلطة|سجّل خصم|بعت كود|بعت رسالة مباشرة|كان |وقف )/;
 const canSeeAct=(u,a)=>PRIV_LOG.test(a.text||'')?(isBoss(u)||a.by===u.id):canSeeProject(u,P(a.pid));
@@ -2711,7 +2737,7 @@ function renderModal(){
   newProject:()=>sheet('مشروع جديد',`<div class="fgrid"><div class="full"><label for="j-name">اسم المشروع أو العميل</label><input id="j-name" type="text" required></div><div class="full"><label for="j-desc">وصف قصير</label><input id="j-desc" type="text"></div><div><label for="j-pkg">عدد البوستات في الباكدج (لو عميل)</label><input id="j-pkg" type="number" min="0"></div><div><label for="j-cyc">الشهر بتاعه بيبدأ يوم</label><input id="j-cyc" type="number" min="1" max="28" value="1"></div><div><label for="j-color">اللون</label><input id="j-color" type="color" value="#3E9BD4"></div><div class="full"><label>الأعضاء</label><div class="checks">${active().filter(x=>!seesAll(x)).map(x=>`<label><input type="checkbox" name="jm" value="${x.id}">${esc(x.name)}</label>`).join('')}</div></div></div><button class="btn primary" type="submit">اعمل المشروع</button>`,'newproject'),
   members:membersModal,
   compose:()=>sheet('منشن حد',`<div><label>لمين؟</label><div class="checks">${active().filter(x=>x.id!==S.user).map(x=>`<label><input type="checkbox" name="to" value="${x.id}" ${(modal.to||[]).includes(x.id)?'checked':''}>${esc(x.name)}</label>`).join('')}</div></div><div><label for="c-msg">الرسالة</label><textarea id="c-msg" required placeholder="مثلاً: حصل 1، 2، 3. لازم تركز في كذا"></textarea></div><button class="btn primary" type="submit">ابعت</button>`,'compose'),
-  hey:()=>{const list=S.notifs.filter(n=>n.to===S.user).slice().reverse();return sheet('التنبيهات',list.length?`<div class="row"><button class="btn ghost sm" data-act="readAll">علّم الكل كمقروء</button></div><div class="nlist">${list.map(n=>`<button class="nitem ${n.read?'':'unread'}" data-act="openNotif" data-id="${n.id}">${n.from==='sys'?'<span class="av xs">S</span>':av(n.from)}<span class="txt"><small>${n.from==='sys'?'ملخص يومي':esc(U(n.from).name)} · ${esc(n.at)}</small>${withMentions(n.text)}</span></button>`).join('')}</div>`:emptyBox('مفيش تنبيهات.'))},
+  hey:()=>{const list=S.notifs.filter(n=>n.to===S.user).slice().reverse();return sheet('التنبيهات',soundSettings()+(list.length?`<div class="row"><button class="btn ghost sm" data-act="readAll">علّم الكل كمقروء</button></div><div class="nlist">${list.map(n=>`<button class="nitem ${n.read?'':'unread'}" data-act="openNotif" data-id="${n.id}">${n.from==='sys'?'<span class="av xs">S</span>':av(n.from)}<span class="txt"><small>${n.from==='sys'?'ملخص يومي':esc(U(n.from).name)} · ${esc(n.at)}</small>${withMentions(n.text)}</span></button>`).join('')}</div>`:emptyBox('مفيش تنبيهات.')))},
   problem:()=>sheet('عندي مشكلة',`<p class="muted" style="margin:0">سيتم توصيل المشكلة للإدارة.</p><div><label for="q-pid">المشروع</label><select id="q-pid">${myProjects(u).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div><div><label for="q-text">المشكلة إيه؟</label><textarea id="q-text" required></textarea></div><button class="btn primary" type="submit">ابعت</button>`,'problem'),
   breakPick:()=>sheet('بريك',`<p class="muted" style="margin:0">العدّاد هيقف لحد ما تدوس "رجعت". مسموحلك ${breakAllow()} دقيقة في اليوم.</p><div class="brk-opts">${S.policy.breaks.map(b=>{const used=typeUsed(S.user,b.id),left=b.mins-used;return `<button class="brk-opt ${left<=0?'used':''}" data-act="breakStart" data-id="${b.id}"><b>${esc(b.name)}</b><span class="num">${b.mins} دقيقة</span><small>${used?(left>0?`فاضل ${Math.round(left)}د`:'خلّصته النهارده'):'متاح'}</small></button>`}).join('')}</div>`),
   clockOut:()=>sheet('تسجيل انصراف',`<div><label for="co-sum">اشتغلت على إيه النهارده؟ (سطرين للإدارة)</label><textarea id="co-sum" required></textarea></div><button class="btn primary" type="submit">سجّل انصراف ${fmtTime(nowHM())}</button>`,'clockout'),
@@ -2752,6 +2778,7 @@ function renderInner2(va){
  const st=document.getElementById('stream');if(st)st.scrollTop=st.scrollHeight;
  renderModal();paintTrack();
  if(S.view==='shoot'&&S.shootMode==='arrange')shootDnd();
+ try{notifSound()}catch(_){}
 }
 function commit(msg){save();render();if(msg)toast(msg)}
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
@@ -2891,6 +2918,9 @@ document.addEventListener('click',e=>{
    t.refs=(t.refs||[]).filter(r=>!r.final).concat([{url:l,label:'الفايل النهائي · درايف',final:1,at:nowStamp(),by:u.id,manual:1}]);t.link=l;const pp=P(t.pid);
    const pub=t.pubDate?`${fmtDay(t.pubDate)}${t.pubTime?' '+fmtTime(t.pubTime):''}`:'';
    addComment(t.comments,'✓ اترفع الفايل النهائي على الدرايف');notify('yumna',`✅ الفايل النهائي جاهز: ${pp.name} · ${t.title}${pub?' · ينزل '+pub:''}\n${l}`,{t:'task',id:t.id});log(`حط لينك الفايل النهائي "${t.title}"`,t.pid);commit('تم ✓ ووصل ليمنى والكالندر');break}
+  case'sndToggle':{try{localStorage.setItem('s99snd',sndOn()?'0':'1')}catch(_){}if(sndOn())tones(SOUNDS.ding,.22);render();break}
+  case'sndTest':{acx();const ks=['urgent','mention','task','fix','ok'];ks.forEach((k,i)=>setTimeout(()=>tones(SOUNDS[k],.22),i*900));toast('مهم · منشن · شغل جديد · تعديل · اتعتمد');break}
+  case'notifPerm':{acx();if('Notification' in window)Notification.requestPermission().then(()=>render());break}
   case'mvVer':{modal.ver=b.dataset.k;renderModal();break}
   case'mvMode':{modal.mode=id||null;renderModal();const ta=document.getElementById('mv-note');if(ta)ta.focus();break}
   case'mvFix':{if(!t||!canPickVer(u,t))break;const n=val('mv-note');if(!n){toast('اكتب التعديل');break}const v=versOf(t).find(x=>x.id===b.dataset.k);
