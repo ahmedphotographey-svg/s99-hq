@@ -731,6 +731,31 @@ input,select,textarea{border-radius:12px}
 .dv-up{justify-self:start;cursor:pointer}
 .dv-bar{position:relative;height:22px;border-radius:11px;background:var(--line);overflow:hidden}.dv-bar i{position:absolute;inset:0 auto 0 0;background:var(--ok);transition:width .3s}[dir=rtl] .dv-bar i{inset:0 0 0 auto}.dv-bar span{position:relative;display:block;text-align:center;font-size:12px;line-height:22px;font-weight:600}
 .cp-fin{display:grid;gap:4px;justify-items:center;text-decoration:none;color:inherit}.cp-fin img{width:86px;height:86px;object-fit:cover;border-radius:8px}.cp-fin b{font-size:10px;color:#1a7f5a}
+.dh-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.dh-h h3{margin:0}.dh-h .seg{margin-inline-start:auto}
+.dp-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.dp-c{flex:none;width:168px;scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;background:none;color:inherit;padding:0;overflow:hidden;cursor:pointer;text-align:start;display:flex;flex-direction:column}
+.dp-c.late{border-color:var(--bad)}.dp-c.s-p{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.dp-th{position:relative;height:150px;display:grid;place-items:center;background:color-mix(in srgb,var(--line) 60%,transparent)}.dp-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.dp-th i{position:absolute;inset:auto auto 8px 8px;background:#000a;color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-style:normal;font-size:11px}
+.dp-m{padding:8px 10px;display:grid;gap:3px}.dp-m small{color:var(--muted);font-size:12px}.dp-m .sc-st{justify-self:start}
+.tw-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.tw-c{border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}.tw-c.hasl{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.tw-h{display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;padding:0;cursor:pointer;text-align:start}.tw-h span{display:grid}.tw-h small{color:var(--muted);font-size:12px}
+.tw-k{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:11px;color:var(--muted)}.tw-k b{display:block;font-size:18px;color:var(--ink,inherit)}.tw-k .bad b{color:var(--bad)}.tw-k .ok b{color:var(--ok)}
+.tw-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tw-bar i{display:block;height:100%;background:var(--ok)}
+.tw-l{display:grid;gap:4px}.tw-l button{display:flex;align-items:center;gap:6px;background:none;border:0;border-top:1px solid var(--line);padding:6px 0 0;color:inherit;cursor:pointer;text-align:start;font-size:13px;min-width:0}.tw-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}.md-g.sm{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.md-c{position:relative;aspect-ratio:4/5;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:none;padding:0;cursor:pointer;color:#fff;display:block}
+.md-c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.md-ph{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 45%,#111),#111);color:#fff}.md-ph small{opacity:.8}
+.md-play{position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:#000a;display:grid;place-items:center;font-size:16px;backdrop-filter:blur(4px)}
+.md-st{position:absolute;z-index:2;top:8px;inset-inline-start:8px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 85%,#000);color:#fff}
+.md-cap{position:absolute;z-index:2;inset:auto 0 0 0;padding:28px 10px 9px;background:linear-gradient(transparent,#000d);display:grid;gap:1px;text-align:start;font-size:12.5px}.md-cap b{font-size:12px;opacity:.85}.md-cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.md-cap small{opacity:.75;font-size:11px}
+.md-c:hover{outline:2px solid var(--accent)}
+.g-f input[type=month],.g-f select{min-width:150px}
+.sheet.mv{max-width:980px;width:min(980px,96vw)}.mv-b{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.mv-fr{width:100%;aspect-ratio:9/12;max-height:72vh;border:0;border-radius:14px;background:#000}.mv-im{width:100%;border-radius:14px;max-height:72vh;object-fit:contain;background:#000}
+.mv-none{display:grid;place-items:center;gap:10px;padding:40px;border:1px dashed var(--line);border-radius:14px}.mv-i{display:grid;gap:12px}.mv-cap{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px;white-space:pre-wrap}.mv-cap small{color:var(--muted)}
+@media(max-width:760px){.mv-b{grid-template-columns:1fr}.md-g{grid-template-columns:repeat(2,1fr);gap:8px}.tw-k b{font-size:15px}.dp-c{width:140px}.dp-th{height:120px}}
 .cal-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:12px}
 .cal-doc{border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
 .cal-doc-o{display:grid;gap:4px;text-align:start;background:none;border:0;color:inherit;cursor:pointer;padding:0}
@@ -1264,6 +1289,7 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')
 /* ---------- icons ---------- */
 const I=p=>`<svg viewBox="0 0 24 24">${p}</svg>`;
 const IC={
+ gallery:I('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>'),
  home:I('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
  mine:I('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'),
  desk:I('<path d="M3 11l16-7-5 17-3-7-8-3z"/><path d="M11 14l3-3"/>'),
@@ -1286,8 +1312,8 @@ const IC={
  docs:I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'),
  back:I('<path d="M9 6l6 6-6 6"/>')
 };
-function mainNav(u){const n=noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']];if(seesAll(u)){n.splice(1,0,['desk','النشر والمودريتورز'],['sched','سكادجول النشر'],['pages','تقارير الصفحات']);if(SCORE_ON)n.push(['score','السكور'])}if(isBoss(u))n.splice(3,0,['sales','السيلز']);if(isMod(u))n.splice(1,0,...[['pages','صفحاتي']].concat(inSales(u)?[['sales','السيلز']]:[]));if(seesAll(u)||u.canPlan)n.splice(seesAll(u)?3:1,0,['contentcal','كالندر المحتوى']);if(seesAll(u))n.push(['activity','النشاط']);if(isAdmin(u))n.push(['team','الحسابات']);return n}
-function bottomItems(u){return noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:isAdmin(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['team','الحسابات']]:u.role==='manager'?[['home','الرئيسية'],['desk','النشر'],['sales','السيلز'],['att','الحضور'],['pings','رسايل']]:u.role==='publisher'?[['home','الرئيسية'],['desk','النشر'],['sched','السكادجول'],['mine','تاسكاتي'],['pings','رسايل']]:isMod(u)?[['home','الرئيسية'],['pages','صفحاتي']].concat(inSales(u)?[['sales','السيلز']]:[['pings','رسايل']]).concat([['mine','تاسكاتي'],['att','الحضور']]):[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']]}
+function mainNav(u){const n=noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']];if(seesAll(u)){n.splice(1,0,['desk','النشر والمودريتورز'],['sched','سكادجول النشر'],['pages','تقارير الصفحات']);if(SCORE_ON)n.push(['score','السكور'])}if(isBoss(u))n.splice(3,0,['sales','السيلز']);if(isMod(u))n.splice(1,0,...[['pages','صفحاتي']].concat(inSales(u)?[['sales','السيلز']]:[]));if(seesAll(u)||u.canPlan)n.splice(seesAll(u)?3:1,0,['contentcal','كالندر المحتوى']);if(seesAll(u))n.splice(1,0,['gallery','المعرض']);if(seesAll(u))n.push(['activity','النشاط']);if(isAdmin(u))n.push(['team','الحسابات']);return n}
+function bottomItems(u){return noAtt(u)?[['home','الرئيسية'],['mine','تاسكاتي'],['pings','رسايل'],['cal','الجدول']]:isAdmin(u)?[['home','الرئيسية'],['gallery','المعرض'],['att','الحضور'],['pings','رسايل'],['team','الحسابات']]:u.role==='manager'?[['home','الرئيسية'],['desk','النشر'],['sales','السيلز'],['att','الحضور'],['pings','رسايل']]:u.role==='publisher'?[['home','الرئيسية'],['desk','النشر'],['sched','السكادجول'],['mine','تاسكاتي'],['pings','رسايل']]:isMod(u)?[['home','الرئيسية'],['pages','صفحاتي']].concat(inSales(u)?[['sales','السيلز']]:[['pings','رسايل']]).concat([['mine','تاسكاتي'],['att','الحضور']]):[['home','الرئيسية'],['mine','تاسكاتي'],['att','الحضور'],['pings','رسايل'],['cal','الجدول']]}
 
 /* ---------- login ---------- */
 const ART=`<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice"><defs><radialGradient id="g" cx="78%" cy="22%" r="60%"><stop offset="0" stop-color="#16324a"/><stop offset="1" stop-color="#0A0C10"/></radialGradient></defs><rect width="1200" height="800" fill="url(#g)"/><circle cx="930" cy="170" r="62" fill="#DCE6EE" opacity=".9"/><circle cx="954" cy="156" r="62" fill="#122a3e" opacity=".55"/><path d="M0 640 L170 470 L280 560 L430 380 L600 590 L720 500 L860 610 L1010 430 L1200 600 V800 H0Z" fill="#11202d"/><path d="M0 700 L220 560 L380 660 L540 520 L700 690 L880 560 L1050 680 L1200 610 V800 H0Z" fill="#0d151d"/></svg>`;
@@ -1367,6 +1393,7 @@ const cmtList=arr=>`<div class="cmts">${arr.map(c=>`<div class="cmt">${av(c.by)}
 /* ---------- views ---------- */
 const VIEWS={};
 VIEWS.home=u=>{
+ if(isAdmin(u))return adminHome(u);
  let html='';
  if(noAtt(u))html+=shootHome(u);
  if(u.schedule&&!noAtt(u)){
@@ -1414,13 +1441,13 @@ function teamToday(u){
  const pending=people.filter(x=>dayAtt(x,TODAY).state==='pending').length,lateN=people.filter(x=>dayAtt(x,TODAY).state==='late').length;
  const review=S.tasks.filter(t=>t.status==='submitted'),lateT=S.tasks.filter(isLate);
  return `<div class="cols"><section class="panel"><h3>حضور النهارده <span class="cnt">${people.length-pending} من ${people.length}${lateN?` · ${lateN} متأخر`:''}</span><button class="btn ghost sm" data-act="nav" data-id="att" style="margin-inline-start:auto">التفاصيل</button></h3><div class="ttl">${rows||emptyBox('محدش عنده شغل النهارده.')}</div></section>
- <section class="panel"><h3>محتاج انتباهك</h3><div class="alerts">${isBoss(u)?S.users.filter(x=>!x.active).map(x=>`<div class="alert" style="--c:var(--accent)">${av(x.id)}<div class="txt">${esc(x.name)} عمل حساب ومستني التفعيل<small>@${esc(x.username)}${hintFor(x.username)?' · هياخد شغله لوحده: '+esc(hintFor(x.username).title):''}</small></div><button class="btn primary sm" data-act="toggleUser" data-id="${x.id}">فعّل</button></div>`).join(''):''}${resetsBox(u)}${naserApi()?naserUnconfirmed().map(([d,x])=>`<div class="alert" style="--c:var(--warn)">${av('naser')}<div class="txt">تصوير ناصر يوم ${fmtDay(d)} اتعمل؟<small>${esc(x.place)} · محتاج تأكيد عشان يتحسب من الـ10</small></div><button class="btn primary sm" data-act="naserDone" data-id="${d}">✓ اتصور</button><button class="btn ghost sm" data-act="nav" data-id="desk">التفاصيل</button></div>`).join(''):''}${review.map(t=>`<div class="alert" style="--c:var(--warn)">${av(t.assignee)}<div class="txt">مستني مراجعة: ${esc(t.title)}<small>${esc(P(t.pid).name)} · ${esc(U(t.assignee).name)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${lateT.map(t=>`<div class="alert" style="--c:var(--orange)">${av(t.assignee)}<div class="txt">متأخر: ${esc(t.title)}<small>${esc(P(t.pid).name)} · كان ${fmtDay(t.due)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${S.tasks.filter(t=>t.status==='blocked').map(t=>`<div class="alert" style="--c:var(--bad)">${av(t.assignee)}<div class="txt">متعطّل: ${esc(t.title)}<small>${esc(t.blockReason||'')}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')||''}${!review.length&&!lateT.length&&!(naserApi()&&naserUnconfirmed().length)&&!resetsBox(u)&&!(isBoss(u)&&S.users.some(x=>!x.active))?emptyBox('كله ماشي.'):''}</div></section></div>`;
+ <section class="panel"><h3>محتاج انتباهك</h3><div class="alerts">${isBoss(u)?S.users.filter(x=>!x.active).map(x=>`<div class="alert" style="--c:var(--accent)">${av(x.id)}<div class="txt">${esc(x.name)} عمل حساب ومستني التفعيل<small>@${esc(x.username)}${hintFor(x.username)?' · هياخد شغله لوحده: '+esc(hintFor(x.username).title):''}</small></div><button class="btn primary sm" data-act="toggleUser" data-id="${x.id}">فعّل</button></div>`).join(''):''}${resetsBox(u)}${naserApi()?naserUnconfirmed().map(([d,x])=>`<div class="alert" style="--c:var(--warn)">${av('naser')}<div class="txt">تصوير ناصر يوم ${fmtDay(d)} اتعمل؟<small>${esc(x.place)} · محتاج تأكيد عشان يتحسب من الـ10</small></div><button class="btn primary sm" data-act="naserDone" data-id="${d}">✓ اتصور</button><button class="btn ghost sm" data-act="nav" data-id="desk">التفاصيل</button></div>`).join(''):''}${(isAdmin(u)?[]:review).map(t=>`<div class="alert" style="--c:var(--warn)">${av(t.assignee)}<div class="txt">مستني مراجعة: ${esc(t.title)}<small>${esc(P(t.pid).name)} · ${esc(U(t.assignee).name)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${lateT.map(t=>`<div class="alert" style="--c:var(--orange)">${av(t.assignee)}<div class="txt">متأخر: ${esc(t.title)}<small>${esc(P(t.pid).name)} · كان ${fmtDay(t.due)}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')}${S.tasks.filter(t=>t.status==='blocked').map(t=>`<div class="alert" style="--c:var(--bad)">${av(t.assignee)}<div class="txt">متعطّل: ${esc(t.title)}<small>${esc(t.blockReason||'')}</small></div><button class="btn ghost sm" data-act="open" data-id="${t.id}">افتح</button></div>`).join('')||''}${!review.length&&!lateT.length&&!(naserApi()&&naserUnconfirmed().length)&&!resetsBox(u)&&!(isBoss(u)&&S.users.some(x=>!x.active))?emptyBox('كله ماشي.'):''}</div></section></div>`;
 }
 function actList(acts){return acts.length?`<div class="acts">${acts.map(a=>`<div class="act-i">${av(a.by)}<span><b>${esc(U(a.by).name)}</b> ${esc(a.text)}<small><span class="pchip" style="--pc:${P(a.pid).color}">${esc(P(a.pid).name)}</span> ${a.day===TODAY?'':fmtDay(a.day)+' · '}${esc(a.at)}</small></span></div>`).join('')}</div>`:emptyBox('لسه مفيش نشاط.')}
 
 VIEWS.project=u=>{
  const p=P(S.pid);if(!canSeeProject(u,p)){S.view='home';return VIEWS.home(u)}
- const tabs=[['todos','التاسكات',IC.todos],...(p.internal?[]:[['plan','الخطة',IC.cal]]),['board','لوحة المراحل',IC.board],['msgs','الرسايل',IC.msgs],['chat','الشات',IC.chat],['sched','الجدول',IC.cal],['docs','الملفات',IC.docs],...(!p.internal&&canCal(u)?[['cal','الكالندر',IC.cal]]:[])];
+ const tabs=[['todos','التاسكات',IC.todos],...(p.internal?[]:[['plan','الخطة',IC.cal]]),['board','لوحة المراحل',IC.board],['msgs','الرسايل',IC.msgs],['chat','الشات',IC.chat],['sched','الجدول',IC.cal],['docs','الملفات',IC.docs],...(!p.internal&&seesAll(u)?[['gallery','المعرض',IC.gallery]]:[]),...(!p.internal&&canCal(u)?[['cal','الكالندر',IC.cal]]:[])];
  const tab=S.ptab||'todos';
  let html=`<div class="pbanner" style="--pc:${p.color}"><div class="pb-top"><button class="btn ghost sm" data-act="nav" data-id="home">${IC.back} الرئيسية</button>${isBoss(u)?`<label class="btn ghost sm pb-logo">${p.logo?'غيّر اللوجو':'+ لوجو العميل'}<input type="file" accept="image/*" data-plogo="${p.id}"></label>`:''}</div><div class="pb-row">${plogo(p,'xl')}<div><h2>${esc(p.name)}</h2><p class="muted" style="margin:2px 0 0">${esc(shortDesc(p))}</p>${descChips(p).length?`<div class="pb-chips">${descChips(p).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}${!p.internal?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${pageChips(p)}${isBoss(u)?`<button class="btn ghost sm" data-act="editPages" data-id="${p.id}">${(p.pages||[]).length?'تعديل الصفحات':'+ لينكات الصفحات'}</button><button class="btn ghost sm" data-act="projSet" data-id="${p.id}">إعدادات العميل</button>`:''}</div>`:''}</div><div class="avs big">${p.members.map(m=>av(m)).join('')}${isBoss(u)?`<button class="av xs addm" data-act="editMembers" aria-label="تعديل الأعضاء">+</button>`:''}</div></div></div>`;
  html+=`<div class="ptabs">${tabs.map(([k,l,ic])=>`<button class="ptab ${tab===k?'on':''}" data-act="ptab" data-id="${k}">${ic}<span>${l}</span></button>`).join('')}</div>`;
@@ -2023,6 +2050,61 @@ VIEWS.team=u=>{
 };
 
 
+/* ---------- Ahmed's dashboard + content gallery (previews) ---------- */
+const driveId=u=>{const m=String(u||'').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);return m?m[1]:null};
+const isVid=t=>{const f=finalOf(t);return (f&&/^video/.test(f.type||''))||/ريل|فيديو|reel|video/i.test(t.type||'')};
+function thumbFor(t){const f=finalOf(t);if(f&&f.thumb)return f.thumb;const id=driveId((f&&f.url)||t.link);if(id)return`https://drive.google.com/thumbnail?id=${id}&sz=w600`;if(/\.(jpe?g|png|webp|gif)(\?|$)/i.test(t.link||''))return t.link;return null}
+const itemOfTask=id=>{for(const pl of Object.values(S.plans||{}))for(const i of pl.items||[])if(i.taskId===id)return i;return null};
+const contentDate=t=>String(t.pubDate||(t.publishedAt||'').slice(0,10)||t.planDate||t.due||'');
+function mediaCard(t,showClient){const p=P(t.pid),th=thumbFor(t),v=isVid(t),st=ST[t.status]||{};
+ return `<button class="md-c" data-act="media" data-id="${t.id}">${th?`<img src="${esc(th)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="md-ph" style="--pc:${p.color}">${plogo(p)}<small>${esc(t.type||'')}</small></span>${v?'<span class="md-play">▶</span>':''}<span class="md-st" style="--c:${st.c||'#888'}">${st.label||''}</span><span class="md-cap">${showClient?`<b>${esc(p.name)}</b>`:''}<span>${esc(t.title)}</span><small class="num">${contentDate(t)?fmtDay(contentDate(t)):''}</small></span></button>`}
+/* today's publishing across all clients */
+function todayPub(u){const k=S.dpk||'today',d0=k==='tmrw'?addDays(TODAY,1):TODAY,d1=k==='week'?addDays(TODAY,6):d0;const rows=[];
+ S.projects.filter(p=>!p.internal).forEach(p=>{try{schedRows(p,[d0,d1]).rows.forEach(r=>{if(r.date>=d0&&r.date<=d1)rows.push(Object.assign({p},r))})}catch(e){}});
+ rows.sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));const pub=rows.filter(r=>r.st[1]==='p').length;
+ const chip=(kk,l)=>`<button class="${k===kk?'on':''}" data-act="dpk" data-id="${kk}">${l}</button>`;
+ return `<section class="panel"><div class="dh-h"><h3>بينزل إيه ${k==='week'?'الأسبوع ده':k==='tmrw'?'بكرة':'النهارده'} <span class="cnt">${rows.length?pub+' من '+rows.length+' اتنشر':'مفيش'}</span></h3><div class="seg">${chip('today','النهارده')}${chip('tmrw','بكرة')}${chip('week','الأسبوع')}</div></div>
+ ${rows.length?`<div class="dp-row">${rows.map(r=>{const th=r.t?thumbFor(r.t):null;return `<button class="dp-c s-${r.st[1]}${r.date<TODAY&&r.st[1]!=='p'?' late':''}" ${r.t?`data-act="media" data-id="${r.t.id}"`:`data-act="openProject" data-id="${r.p.id}"`}><span class="dp-th">${th?`<img src="${esc(th)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:plogo(r.p)}${r.t&&isVid(r.t)?'<i>▶</i>':''}</span><span class="dp-m"><b>${esc(r.p.name)}</b><small>${k!=='today'?DOW[dow(r.date)]+' ':''}${r.time?fmtTime(r.time):'—'} · ${esc(r.type||'')}</small><span class="sc-st s-${r.st[1]}">${r.st[0]}</span></span></button>`}).join('')}</div>`:emptyBox('مفيش حاجة متسكادولة في الفترة دي.')}</section>`}
+/* how the team is doing: tasks by person */
+function teamWork(u){const wk=addDays(TODAY,-6);
+ const ppl=active().filter(x=>x.role!=='admin').map(x=>{const L=S.tasks.filter(t=>t.assignee===x.id);const open=L.filter(t=>!isClosed(t)),late=open.filter(isLate),doing=open.filter(t=>t.status==='doing'),rev=open.filter(t=>t.status==='submitted'),fix=open.filter(t=>t.status==='revision'||t.status==='blocked'),done=L.filter(t=>isClosed(t)&&String(t.approvedAt||t.publishedAt||t.due||'').slice(0,10)>=wk);return{x,open,late,doing,rev,fix,done}}).filter(o=>o.open.length||o.done.length);
+ ppl.sort((a,b)=>b.late.length-a.late.length||b.open.length-a.open.length);
+ return `<section class="panel"><h3>التيم شغال إزاي <span class="cnt">${ppl.reduce((s,o)=>s+o.open.length,0)} تاسك مفتوح · ${ppl.reduce((s,o)=>s+o.late.length,0)} متأخر</span></h3>
+ ${ppl.length?`<div class="tw-g">${ppl.map(o=>{const tot=o.open.length+o.done.length,pct=tot?Math.round(o.done.length/tot*100):0,next=o.open.slice().sort((a,b)=>(a.due+a.time).localeCompare(b.due+b.time)).slice(0,3);
+  return `<div class="tw-c${o.late.length?' hasl':''}"><button class="tw-h" data-act="ptasks" data-id="${o.x.id}">${av(o.x.id)}<span><b>${esc(o.x.name)}</b><small>${esc(o.x.title||'')}</small></span></button>
+  <div class="tw-k"><span><b class="num">${o.open.length}</b>مفتوح</span><span><b class="num">${o.doing.length}</b>شغال</span><span><b class="num">${o.rev.length}</b>مراجعة</span><span class="${o.late.length?'bad':''}"><b class="num">${o.late.length}</b>متأخر</span><span class="ok"><b class="num">${o.done.length}</b>خلص الأسبوع</span></div>
+  <div class="tw-bar"><i style="width:${pct}%"></i></div>
+  ${next.length?`<div class="tw-l">${next.map(t=>`<button data-act="open" data-id="${t.id}"><span class="pchip" style="--pc:${P(t.pid).color}">${esc(P(t.pid).name)}</span><span class="tw-t">${esc(t.title)}</span><small class="num ${isLate(t)?'badt':''}">${fmtDay(t.due)}</small></button>`).join('')}</div>`:'<p class="muted" style="margin:0;font-size:12.5px">مفيش حاجة مفتوحة ✓</p>'}</div>`}).join('')}</div>`:emptyBox('مفيش تاسكات مفتوحة.')}</section>`}
+/* waiting for Ahmed's review, with previews */
+function reviewBox(u){const L=S.tasks.filter(t=>t.status==='submitted'&&(t.reviewer===u.id||isAdmin(u)));if(!L.length)return'';
+ return `<section class="panel"><h3>مستني مراجعتك <span class="cnt">${L.length}</span></h3><div class="md-g sm">${L.map(t=>mediaCard(t,true)).join('')}</div></section>`}
+function adminHome(u){const tt=teamToday(u),i=tt.indexOf('<section class="panel"><h3>محتاج انتباهك'),attn=i>=0?tt.slice(i,tt.lastIndexOf('</div>')):'';
+ let h=`<div class="page-head"><div><h2>أهلاً ${esc(u.name.split(' ')[0])}</h2><p>${todayLong}</p></div><div class="act row"><button class="btn" data-act="nav" data-id="gallery">المعرض</button><button class="btn" data-act="newProject">+ مشروع جديد</button><button class="btn primary" data-act="newTask">+ تاسك جديد</button></div></div>`;
+ h+=todayPub(u)+reviewBox(u)+teamWork(u);
+ if(attn&&!/class="empty"/.test(attn.slice(0,400)))h+=attn;
+ const projs=myProjects(u);h+=`<section><h3 class="sec-h">العملاء <span class="cnt">${projs.length}</span></h3><div class="pgrid">${projs.map(p=>projectCard(u,p)).join('')}</div></section>`;
+ return h}
+/* the gallery: everything made, by client and months, with proper previews */
+function galleryHtml(u,pid){const from=S.gFrom||THIS_M,to=S.gTo||THIS_M,ty=S.gType||'all',pf=pid||S.gP||'all';
+ const a=from<=to?from:to,b=from<=to?to:from;
+ const L=S.tasks.filter(t=>t.kind==='content'&&['approved','published','done'].includes(t.status)&&(pf==='all'||t.pid===pf)&&canSeeProject(u,P(t.pid))).filter(t=>{const d=contentDate(t).slice(0,7);return d>=a&&d<=b}).filter(t=>ty==='all'||(ty==='vid'?isVid(t):!isVid(t))).sort((x,y)=>contentDate(y).localeCompare(contentDate(x)));
+ const byM={};L.forEach(t=>{const m=contentDate(t).slice(0,7);(byM[m]=byM[m]||[]).push(t)});const nv=L.filter(isVid).length;
+ const seg=(k,l)=>`<button class="${ty===k?'on':''}" data-act="gType" data-id="${k}">${l}</button>`;
+ return `<section class="panel g-f"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">${pid?'':`<div><label for="g-p" style="font-size:12px">العميل</label><select id="g-p" data-change="gP"><option value="all">كل العملاء</option>${S.projects.filter(p=>!p.internal&&canSeeProject(u,p)).map(p=>`<option value="${p.id}" ${pf===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`}
+  <div><label for="g-f" style="font-size:12px">من شهر</label><input id="g-f" type="month" value="${a}" data-change="gFrom"></div><div><label for="g-t" style="font-size:12px">لـ شهر</label><input id="g-t" type="month" value="${b}" data-change="gTo"></div>
+  <div class="seg">${seg('all','الكل')}${seg('img','صور')}${seg('vid','فيديوهات')}</div><span class="muted" style="font-size:13px">${L.length} حاجة · ${nv} فيديو · ${L.length-nv} صورة</span></div></section>
+ ${L.length?Object.keys(byM).sort().reverse().map(m=>`<section><h3 class="sec-h">${monthName(m)} <span class="cnt">${byM[m].length}</span></h3><div class="md-g">${byM[m].map(t=>mediaCard(t,!pid)).join('')}</div></section>`).join(''):emptyBox('مفيش محتوى معتمد في الفترة دي. أول ما الشغل ياخد Approved ويترفع على الدرايف هيظهر هنا بالبريفيو.')}`}
+VIEWS.gallery=u=>`<div class="page-head"><div><h2>المعرض</h2><p>كل الصور والفيديوهات اللي اتعملت، بالعميل والشهر. دوس على أي حاجة تشوفها.</p></div></div>${galleryHtml(u,null)}`;
+PTABS.gallery=(u,p)=>galleryHtml(u,p.id);
+function mediaModal(){const t=T(modal.id);if(!t)return'';const p=P(t.pid),f=finalOf(t),id=driveId((f&&f.url)||t.link),it=itemOfTask(t.id),st=ST[t.status]||{};
+ const view=id?`<iframe class="mv-fr" src="https://drive.google.com/file/d/${id}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`:thumbFor(t)?`<img class="mv-im" src="${esc(thumbFor(t))}" alt="">`:`<div class="mv-none">${plogo(p,'xl')}<p class="muted">لسه مفيش فايل نهائي مرفوع${t.link?'، بس فيه لينك تسليم':''}.</p></div>`;
+ return `<div class="scrim" data-act="close"></div><div class="sheet mv"><div class="sheet-h"><div><div class="tc-top"><span class="pchip" style="--pc:${p.color}">${esc(p.name)}</span><span>${esc(t.type||'')}</span><span class="pill" style="--c:${st.c}">${st.label||''}</span></div><h2>${esc(t.title)}</h2></div><button class="x" data-act="close" aria-label="قفل">×</button></div>
+ <div class="mv-b">${view}<div class="mv-i"><div class="info"><div><small>النشر</small><b class="num">${contentDate(t)?fmtDay(contentDate(t)):'—'}${t.pubTime?' '+fmtTime(t.pubTime):''}</b></div><div><small>اتعمل بإيد</small><b>${esc(U(t.assignee).name)}</b></div></div>
+ ${it&&it.caption?`<div class="mv-cap"><small>الكابشن</small><div dir="auto">${esc(it.caption)}</div><button class="btn ghost sm" data-act="copyCap" data-id="${esc(it.id)}">انسخ الكابشن</button></div>`:''}
+ <div class="row" style="gap:6px;flex-wrap:wrap">${f||t.link?`<a class="btn primary sm" href="${esc((f&&f.url)||t.link)}" target="_blank" rel="noopener">افتح على الدرايف</a>`:''}${f&&f.dl?`<a class="btn ghost sm" href="${esc(f.dl)}" target="_blank" rel="noopener">⬇ تنزيل</a>`:''}${t.postLink?`<a class="btn ghost sm" href="${esc(t.postLink)}" target="_blank" rel="noopener">البوست المنشور</a>`:''}<button class="btn ghost sm" data-act="open" data-id="${t.id}">التاسك</button></div></div></div></div>`}
+function ptasksModal(){const x=U(modal.id);const L=S.tasks.filter(t=>t.assignee===x.id&&!isClosed(t)).sort((a,b)=>(a.due+a.time).localeCompare(b.due+b.time));
+ return sheet('شغل '+esc(x.name),`<div class="sl-list">${L.map(t=>`<button class="sl-row" style="width:100%;background:none;border-inline:0;border-bottom:0;text-align:start;cursor:pointer;color:inherit" data-act="open" data-id="${t.id}"><span class="pchip" style="--pc:${P(t.pid).color}">${esc(P(t.pid).name)}</span><div class="sl-m"><b>${esc(t.title)}</b><small>${esc(t.type||'')} · ${fmtDay(t.due)} ${fmtTime(t.time)}</small></div><span class="pill" style="--c:${ST[t.status].c}">${ST[t.status].label}</span>${isLate(t)?'<span class="chip bad">متأخر</span>':''}</button>`).join('')||emptyBox('مفيش تاسكات مفتوحة.')}</div>`)}
+
 /* ---------- final files → Google Drive (S99 account): upload after Approved, link goes to the publisher ---------- */
 const driveApi=()=>(S.policy||{}).driveApi||'';
 const finalOf=t=>(t&&t.refs||[]).find(r=>r.final)||null;
@@ -2439,7 +2521,7 @@ function renderModal(){
   problem:()=>sheet('عندي مشكلة',`<p class="muted" style="margin:0">سيتم توصيل المشكلة للإدارة.</p><div><label for="q-pid">المشروع</label><select id="q-pid">${myProjects(u).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div><div><label for="q-text">المشكلة إيه؟</label><textarea id="q-text" required></textarea></div><button class="btn primary" type="submit">ابعت</button>`,'problem'),
   breakPick:()=>sheet('بريك',`<p class="muted" style="margin:0">العدّاد هيقف لحد ما تدوس "رجعت". مسموحلك ${breakAllow()} دقيقة في اليوم.</p><div class="brk-opts">${S.policy.breaks.map(b=>{const used=typeUsed(S.user,b.id),left=b.mins-used;return `<button class="brk-opt ${left<=0?'used':''}" data-act="breakStart" data-id="${b.id}"><b>${esc(b.name)}</b><span class="num">${b.mins} دقيقة</span><small>${used?(left>0?`فاضل ${Math.round(left)}د`:'خلّصته النهارده'):'متاح'}</small></button>`}).join('')}</div>`),
   clockOut:()=>sheet('تسجيل انصراف',`<div><label for="co-sum">اشتغلت على إيه النهارده؟ (سطرين للإدارة)</label><textarea id="co-sum" required></textarea></div><button class="btn primary" type="submit">سجّل انصراف ${fmtTime(nowHM())}</button>`,'clockout'),
-  sched:()=>schedModal(U(modal.id)),dayLog:()=>dayLogModal(U(modal.id)),fixDay:fixDayModal,policy:policyModal,
+  media:mediaModal,ptasks:ptasksModal,sched:()=>schedModal(U(modal.id)),dayLog:()=>dayLogModal(U(modal.id)),fixDay:fixDayModal,policy:policyModal,
   newUser:()=>sheet('حساب جديد',`<div class="fgrid"><div><label for="u-name">الاسم</label><input id="u-name" type="text" required></div><div><label for="u-title">الوظيفة</label><input id="u-title" type="text" required></div><div><label for="u-user">اسم المستخدم (إنجليزي)</label><input id="u-user" type="text" dir="ltr" pattern="[A-Za-z0-9._\\-]+" required></div><div><label for="u-pass">كلمة سر مبدئية</label><input id="u-pass" type="text" dir="ltr" required minlength="4"></div><div class="full"><label for="u-role">الصلاحية</label><select id="u-role">${Object.entries(ROLES).map(([k,r])=>`<option value="${k}" ${k==='staff'?'selected':''}>${r.label}: ${r.desc}</option>`).join('')}</select></div></div><div class="err" id="u-err"></div><button class="btn primary" type="submit">اعمل الحساب</button>`,'newuser'),
   pw:()=>sheet('باسورد جديد لـ'+esc(U(modal.id).name),`<div><label for="pw-new">كلمة السر الجديدة</label><input id="pw-new" type="text" dir="ltr" required minlength="4"></div><button class="btn primary" type="submit">احفظ</button>`,'resetpw'),
   delUser:()=>sheet('حذف حساب',`<p style="margin:0">هتحذف حساب <b>${esc(U(modal.id).name)}</b> نهائي. لو عايز توقفه مؤقتاً استخدم "إيقاف".</p><div class="row"><button class="btn badb" type="button" data-act="delUserGo" data-id="${modal.id}">احذف</button><button class="btn ghost" type="button" data-act="close">إلغاء</button></div>`)
@@ -2470,7 +2552,7 @@ function renderInner2(va){
  const u=me();
  if(!VIEWS[S.view]||(S.view==='team'&&!isAdmin(u))||((S.view==='activity'||S.view==='desk'||S.view==='score'||S.view==='sched')&&!seesAll(u))||(S.view==='score'&&!SCORE_ON)||(S.view==='contentcal'&&!(seesAll(u)||u.canPlan)))S.view='home';
  if(!modal&&!va){const dm=(S.directs||[]).find(d=>d.to===u.id&&!d.readAt);if(dm)modal={kind:'dmShow',id:dm.id}}
- if((S.view==='sales'&&!(inSales(u)||isBoss(u)))||(S.view==='pages'&&!(isMod(u)||seesAll(u))))S.view='home';
+ if((S.view==='sales'&&!(inSales(u)||isBoss(u)))||(S.view==='pages'&&!(isMod(u)||seesAll(u)))||(S.view==='gallery'&&!seesAll(u)))S.view='home';
  if(!va){if(u.id==='yumna')digest();salesChecks(u)}
  app.innerHTML=`<div class="shell">${sidebar(u)}<main class="main">${va?`<div class="viewas">👁 بتشوف السيستم زي ما <b>${esc(u.name)}</b> شايفه (${esc(u.title||u.role)}). ده عرض بس، أي حاجة تعملها هنا ما بتتحفظش.<button class="btn primary sm" data-act="viewAsExit">رجوع لحسابي</button></div>`:''}${topbar(u)}<div class="page">${VIEWS[S.view](u)}</div></main>${bottomNav(u)}</div>`;
  const st=document.getElementById('stream');if(st)st.scrollTop=st.scrollHeight;
@@ -2547,6 +2629,10 @@ document.addEventListener('click',e=>{
   case'recheck':sb.auth.getSession().then(({data})=>{if(data.session)startSession(data.session)});break;
   case'reset':{const keep=S.user;S=seed();S.user=keep;modal=null;commit('رجعت البيانات الأساسية زي الأول');break}
   case'open':open('task',{id});break;
+  case'media':modal={kind:'media',id};renderModal();break;
+  case'ptasks':modal={kind:'ptasks',id};renderModal();break;
+  case'dpk':S.dpk=id;render();break;
+  case'gType':S.gType=id;render();break;
   case'reopenAsk':open('task',{id,mode:'reopen'});break;
   case'reopenGo':{const d=val('r-date')||TODAY,tm=val('r-time')||t.time,why=val('r-why');const was=ST[t.status].label;t.status='doing';t.due=d;t.time=tm;if(t.postLink&&isBoss(me()))t.postLink='';addComment(t.comments,`رجع مش خلصان (كان: ${was})${why?': '+why:''}`);log(`رجّع "${t.title}" مش خلصان`,t.pid);notify([t.assignee,t.reviewer].filter(x=>x!==S.user),`"${t.title}" رجع مش خلصان${why?': '+why:''} · الميعاد ${fmtDay(d)} ${fmtTime(tm)}`,{t:'task',id:t.id});modal.mode=null;commit(`رجع في التاسكات المفتوحة · ${fmtDay(d)}`);break}
   case'close':modal=null;renderModal();break;
@@ -2619,6 +2705,8 @@ document.addEventListener('change',e=>{
  if(c==='role'){const x=U(s.dataset.id);x.role=s.value;commit(`${x.name}: ${ROLES[x.role].label}`)}
  if(c==='insertMention'&&s.value){const inp=document.getElementById(s.dataset.target);inp.value=(inp.value?inp.value.trimEnd()+' ':'')+'@'+s.value+' ';s.value='';inp.focus()}
  if(c==='slFrom'||c==='slTo'){const r=slRange();S.slFrom=c==='slFrom'?s.value:r[0];S.slTo=c==='slTo'?s.value:r[1];S.slRange='custom';saveLocal();render()}
+ if(c==='gP'){S.gP=s.value;render()}
+ if(c==='gFrom'||c==='gTo'){S[c]=s.value;render()}
  if(c==='ycP'){S.ycP=s.value;saveLocal();render()}
  if(c==='schedMode'){document.getElementById('s-week').hidden=s.value!=='weekly';document.getElementById('s-dates').hidden=s.value!=='dates'}
 });
