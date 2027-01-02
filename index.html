@@ -1743,7 +1743,8 @@ function slRange(){const k=S.slRange||'week';if(k==='custom'&&S.slFrom&&S.slTo)r
 const CST={tocall:['لسه ما كلمتوش','warn'],wait:['كلمته ومستنية رده',''],reply:['رد عليا','ok'],hot:['عايز حد يكلمه من عندنا','hot'],no:['مش مهتم','mut']};
 const CALL_H=24;
 const nowStamp=()=>TODAY+' '+nowHM();
-const callOf=l=>{const c=l.call||{};return{st:c.st||'tocall',due:c.due||((l.numDay||l.day)+' 23:59'),log:c.log||[],fatma:c.fatma||null}};
+const CALL_START='2027-01-03 23:59'; /* numbers from before this feature get until then */
+const callOf=l=>{const c=l.call||{};const d0=(l.numDay||l.day)+' 23:59';return{st:c.st||'tocall',due:c.due||(d0>CALL_START?d0:CALL_START),log:c.log||[],fatma:c.fatma||null}};
 const callLate=l=>{const c=callOf(l);return c.st==='tocall'&&nowStamp()>c.due};
 const myNums=uid=>(S.leads||[]).filter(l=>l.by===uid&&l.status==='number'&&!l.out);
 const hotFor=()=>(S.leads||[]).filter(l=>l.status==='number'&&!l.out&&callOf(l).st==='hot'&&(l.fs||'new')==='new');
