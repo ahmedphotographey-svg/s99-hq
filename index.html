@@ -1888,6 +1888,7 @@ const leadsOf=(uid,day)=>(S.leads||[]).filter(l=>l.by===uid&&(!day||l.day===day)
 const pendingOf=uid=>(S.leads||[]).filter(l=>l.by===uid&&l.status!=='number'&&!l.out);
 const lk=l=>l.link?`<a dir="auto" href="${esc(/^https?:/.test(l.link)?l.link:'https://'+l.link)}" target="_blank" rel="noopener">${esc(l.name||l.link)}</a>`:`<span dir="auto">${esc(l.name)}</span>`;
 const FIN_AT='18:30';
+function pickFix(u){if(!isBoss(u))return;let n=0;S.tasks.forEach(t=>{const pk=(t.refs||[]).find(r=>r.ver&&r.pick);if(pk&&t.kind==='content'&&!isClosed(t)){t.status='approved';t.approvedBy=pk.pickBy||u.id;t.approvedAt=t.approvedAt||(TODAY+' '+nowHM());if(!t.pubDate&&t.planDate){t.pubDate=t.planDate;t.pubTime=t.planTime}n++}});if(n)save()}
 function finChecks(u){if(!isBoss(u)||nowHM()<FIN_AT||((S.policy||{}).finRem||'')===TODAY)return;const L=S.tasks.filter(needsFinal);S.policy.finRem=TODAY;
  const by={};L.forEach(t=>{(by[t.assignee]=by[t.assignee]||[]).push(t)});
  Object.entries(by).forEach(([w,ts])=>{if(!(U(w)&&U(w).active))return;notify(w,`⏰ لسه ما رفعتش لينك الدرايف هنا:\n${ts.slice(0,12).map(t=>`• ${t.title} (${P(t.pid).name})`).join('\n')}${ts.length>12?`\nو${ts.length-12} كمان`:''}\nارفع الفايل النهائي وحط اللينك قبل ما يومك يخلص.`,{t:'view',id:'mine'})});
@@ -2325,7 +2326,7 @@ const versOf=t=>(t&&t.refs||[]).filter(r=>r.ver);
 const canPickVer=(u,t)=>!!u&&!!t&&(isBoss(u)||t.reviewer===u.id);
 function verBox(t,u){const V=versOf(t),mine=t.assignee===u.id,open=!['approved','published','done'].includes(t.status),pk=V.find(v=>v.pick),canUp=mine&&open,canPk=canPickVer(u,t)&&open&&!pk;
  if(!V.length&&!canUp)return'';
- return `<div class="vr-box"><div class="vr-h"><b>🖼 فيرجنز للاختيار</b>${pk?`<span class="chip ok">اتختار فيرجن ${pk.n} ✓${pk.pickBy?' · '+esc(U(pk.pickBy).name):''}</span>`:V.length?`<span class="chip warn">مستني الاختيار</span>`:''}</div>
+ return `<div class="vr-box"><div class="vr-h"><b>🖼 فيرجنز للاختيار</b>${pk?`<span class="chip ok">✓ اتعتمد فيرجن ${pk.n}${pk.pickBy?' · '+esc(U(pk.pickBy).name):''}</span>`:V.length?`<span class="chip warn">مستني الاختيار</span>`:''}</div>
  ${V.length?`<div class="vr-g">${V.map(v=>`<figure class="vr-c${v.pick?' pk':''}${pk&&!v.pick?' off':''}"><img src="${v.img||v.thumb||''}" alt="فيرجن ${v.n}" data-act="verZoom" data-id="${t.id}" data-k="${v.id}"><figcaption><b>فيرجن ${v.n}</b>${v.pick?'<span class="vr-ok">✓ ده اللي اتختار</span>':canPk?`<button class="btn primary sm" data-act="verPick" data-id="${t.id}" data-k="${v.id}">✓ ده اللي عايزه</button>`:''}</figcaption></figure>`).join('')}</div>`:''}
  ${canUp?`<div class="vr-up">${pk?`<p>اتختار فيرجن ${pk.n}. حط لينك الفايل النهائي تحت ودوس "سلّم"، وهيتعتمد على طول من غير مراجعة تانية.</p>`:`<p>${V.length?'مستني الاختيار. لو عايز ترفع فيرجنز تانية بدالهم:':'عايز تورّي التصميم قبل الدرايف؟ ارفع صورة أو أكتر (JPG)، وأحمد أو فاطمة يختاروا.'}</p>`}<label class="btn ${pk?'ghost':'primary'} sm">📤 ${V.length?'ارفع فيرجنز جديدة':'ارفع صور للاختيار'}<input type="file" accept="image/*" multiple data-verup="${t.id}" hidden></label></div>`:''}</div>`}
 async function verThumb(d){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,260/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.onerror=()=>res(null);im.src=d})}
@@ -2746,7 +2747,7 @@ function renderInner2(va){
  if(!VIEWS[S.view]||(S.view==='team'&&!isAdmin(u))||((S.view==='activity'||S.view==='desk'||S.view==='score'||S.view==='sched')&&!seesAll(u))||(S.view==='score'&&!SCORE_ON)||(S.view==='contentcal'&&!(seesAll(u)||u.canPlan)))S.view='home';
  if(!modal&&!va){const dm=(S.directs||[]).find(d=>d.to===u.id&&!d.readAt);if(dm)modal={kind:'dmShow',id:dm.id}}
  if((S.view==='sales'&&!(inSales(u)||isBoss(u)))||(S.view==='pages'&&!(isMod(u)||seesAll(u)))||(S.view==='gallery'&&!seesAll(u)))S.view='home';
- if(!va){if(u.id==='yumna')digest();salesChecks(u);finChecks(u)}
+ if(!va){if(u.id==='yumna')digest();salesChecks(u);pickFix(u);finChecks(u)}
  app.innerHTML=`<div class="shell">${sidebar(u)}<main class="main">${va?`<div class="viewas">👁 بتشوف السيستم زي ما <b>${esc(u.name)}</b> شايفه (${esc(u.title||u.role)}). ده عرض بس، أي حاجة تعملها هنا ما بتتحفظش.<button class="btn primary sm" data-act="viewAsExit">رجوع لحسابي</button></div>`:''}${topbar(u)}<div class="page">${VIEWS[S.view](u)}</div></main>${bottomNav(u)}</div>`;
  const st=document.getElementById('stream');if(st)st.scrollTop=st.scrollHeight;
  renderModal();paintTrack();
@@ -2895,8 +2896,8 @@ document.addEventListener('click',e=>{
   case'mvFix':{if(!t||!canPickVer(u,t))break;const n=val('mv-note');if(!n){toast('اكتب التعديل');break}const v=versOf(t).find(x=>x.id===b.dataset.k);
    if(t.status==='submitted'){t.status='revision';t.returnedAt=TODAY+' '+nowHM();t.approvedBy=null;t.pubDate=null}else if(t.status!=='revision')t.status='revision';t.revisions++;
    addComment(t.comments,`✎ عايز تعديل${v?' (فيرجن '+v.n+')':''}: ${n}`);notify(t.assignee,`✎ ${u.name} عايز تعديل في "${t.title}"${v?' (فيرجن '+v.n+')':''}: ${n}`,{t:'task',id:t.id});modal=null;commit(`اتبعت التعديل لـ${U(t.assignee).name}`);break}
-  case'verPick':{if(!t||!canPickVer(u,t))break;const V=versOf(t),v=V.find(x=>x.id===b.dataset.k);if(!v)break;V.forEach(x=>{x.pick=x.id===v.id?1:0});v.pickBy=u.id;v.pickAt=nowStamp();
-   addComment(t.comments,`اختار فيرجن ${v.n} ✓`);log(`اختار فيرجن ${v.n} في "${t.title}"`,t.pid);notify(t.assignee,`✓ ${u.name} وافق على فيرجن ${v.n} في "${t.title}". ارفع الفايل النهائي على الدرايف وحط اللينك وسلّم، وهيتعتمد على طول`,{t:'task',id:t.id});
+  case'verPick':{if(!t||!canPickVer(u,t))break;const V=versOf(t),v=V.find(x=>x.id===b.dataset.k);if(!v)break;V.forEach(x=>{x.pick=x.id===v.id?1:0});v.pickBy=u.id;v.pickAt=nowStamp();if(t.kind==='content'){t.status='approved';t.approvedBy=u.id;t.approvedAt=TODAY+' '+nowHM();if(!t.pubDate&&t.planDate){t.pubDate=t.planDate;t.pubTime=t.planTime}}
+   addComment(t.comments,`✓ اعتمد فيرجن ${v.n}`);log(`اختار فيرجن ${v.n} في "${t.title}"`,t.pid);notify(t.assignee,`✓ ${u.name} اعتمد فيرجن ${v.n} في "${t.title}". ارفع الفايل النهائي على الدرايف وحط اللينك في التاسك ودوس "✓ اترفع"`,{t:'task',id:t.id});
    if(modal&&modal.kind==='media')modal=null;Promise.all(V.filter(x=>!x.pick&&x.img).map(async x=>{x.thumb=await verThumb(x.img);delete x.img})).then(()=>commit(`تمام ✓ اتبعت لـ${U(t.assignee).name} يرفع على الدرايف`));break}
   case'verZoom':{const v=versOf(t).find(x=>x.id===b.dataset.k);if(v){const w=document.createElement('div');w.className='vr-zoom';w.innerHTML=`<img src="${v.img||v.thumb}" alt="">`;w.onclick=()=>w.remove();document.body.appendChild(w)}break}
   case'approve':{const c=t.kind==='content';t.status=c?'approved':'done';t.approvedBy=S.user;t.approvedAt=TODAY+' '+nowHM();if(c&&!t.pubDate&&t.planDate){t.pubDate=t.planDate;t.pubTime=t.planTime}addComment(t.comments,c?'اتعتمد':'تمام');log(`${c?'اعتمد':'قفل'} "${t.title}"`,t.pid);notify(t.assignee,`"${t.title}" ${c?'اتعتمد':'اتقفل'}`,{t:'task',id:t.id});if(c)notify('yumna',`${U(t.assignee).name} خلّص "${t.title}" (${P(t.pid).name}) واعتمده ${approver(t)}. نزل في فولدر ${P(t.pid).name}، حددي ميعاد النشر`,{t:'task',id:t.id});commit(c?'اتعتمد وراح ليمنى للنشر':'اتقفل');break}
