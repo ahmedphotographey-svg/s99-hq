@@ -770,6 +770,10 @@ input,select,textarea{border-radius:12px}
  .pt-n{display:none!important}.pt-day{grid-row:span 3;align-items:center!important;text-align:center!important}.pt-time,.pt-item{flex-direction:row!important;gap:8px;padding:8px 10px 0!important}.pt-time{padding-bottom:0!important;color:var(--muted)}.pt-time,.pt-item,.pt-ref{justify-content:flex-start!important}.pt-day{grid-row:span 4!important}
  .pt-cap,.pt-ref{padding:6px 10px!important}.pt-ref{flex-direction:row!important;flex-wrap:wrap;align-items:center!important}.pt-ref img{max-width:80px;max-height:100px}
  .pt-sys{grid-column:1/-1;flex-direction:row!important;flex-wrap:wrap;align-items:center!important;justify-content:space-between;border-top:1px solid var(--line)!important;padding:8px 10px!important}.pt-sys .pc-mat{order:5;flex-basis:100%}}
+.vr-box{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:10px}.vr-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.vr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.vr-c{margin:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2);display:flex;flex-direction:column}.vr-c img{width:100%;aspect-ratio:4/5;object-fit:cover;cursor:zoom-in;display:block}
+.vr-c figcaption{display:flex;flex-direction:column;gap:6px;padding:8px;align-items:stretch;text-align:center;font-size:13px}.vr-c.pk{border-color:var(--ok)}.vr-c.off{opacity:.45}.vr-ok{color:var(--ok);font-weight:700}
+.vr-up p{margin:0 0 8px;font-size:13px;color:var(--muted)}.vr-zoom{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.vr-zoom img{max-width:94vw;max-height:92vh;border-radius:10px}
 .spk{display:flex;flex-direction:column;gap:8px}.spk-c{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.spk-c.live{border-color:var(--accent)}.spk-m{flex:1;display:flex;flex-direction:column;min-width:0}.spk-m small{color:var(--muted);font-size:12.5px}
 .sh-ed>label{order:-2}.sh-ed #sh-ref{order:-1}
 .sh-drag{cursor:grab;color:var(--muted);font-size:20px;padding:0 4px;user-select:none;touch-action:none}.sh-ghost{opacity:.35}.sh-chosen{box-shadow:0 10px 30px rgba(0,0,0,.45);transform:scale(1.01)}
@@ -2205,7 +2209,7 @@ function shootBanner(u){if(!canShoot(u))return'';const live=[];Object.values(S.p
 /* ---------- Ahmed's dashboard + content gallery (previews) ---------- */
 const driveId=u=>{const m=String(u||'').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);return m?m[1]:null};
 const isVid=t=>{const f=finalOf(t);return (f&&/^video/.test(f.type||''))||/ريل|فيديو|reel|video/i.test(t.type||'')};
-function thumbFor(t){const f=finalOf(t);if(f&&f.thumb)return f.thumb;const id=driveId((f&&f.url)||t.link);if(id)return`https://drive.google.com/thumbnail?id=${id}&sz=w600`;if(/\.(jpe?g|png|webp|gif)(\?|$)/i.test(t.link||''))return t.link;return null}
+function thumbFor(t){const f=finalOf(t);if(f&&f.thumb)return f.thumb;if(!f&&!t.link){const vv=(t.refs||[]).filter(r=>r.ver),vp=vv.find(r=>r.pick)||vv[0];if(vp)return vp.img||vp.thumb}const id=driveId((f&&f.url)||t.link);if(id)return`https://drive.google.com/thumbnail?id=${id}&sz=w600`;if(/\.(jpe?g|png|webp|gif)(\?|$)/i.test(t.link||''))return t.link;return null}
 const itemOfTask=id=>{for(const pl of Object.values(S.plans||{}))for(const i of pl.items||[])if(i.taskId===id)return i;return null};
 const contentDate=t=>String(t.pubDate||(t.publishedAt||'').slice(0,10)||t.planDate||t.due||'');
 function mediaCard(t,showClient){const p=P(t.pid),th=thumbFor(t),v=isVid(t),st=ST[t.status]||{};
@@ -2228,7 +2232,7 @@ function teamWork(u){const wk=addDays(TODAY,-6);
   <div class="tw-bar"><i style="width:${pct}%"></i></div>
   ${next.length?`<div class="tw-l">${next.map(t=>`<button data-act="open" data-id="${t.id}"><span class="pchip" style="--pc:${P(t.pid).color}">${esc(P(t.pid).name)}</span><span class="tw-t">${esc(t.title)}</span><small class="num ${isLate(t)?'badt':''}">${fmtDay(t.due)}</small></button>`).join('')}</div>`:'<p class="muted" style="margin:0;font-size:12.5px">مفيش حاجة مفتوحة ✓</p>'}</div>`}).join('')}</div>`:emptyBox('مفيش تاسكات مفتوحة.')}</section>`}
 /* waiting for Ahmed's review, with previews */
-function reviewBox(u){const L=S.tasks.filter(t=>t.status==='submitted'&&(t.reviewer===u.id||isAdmin(u)));if(!L.length)return'';
+function reviewBox(u){const L=S.tasks.filter(t=>(t.status==='submitted'||(versOf(t).length&&!versOf(t).some(v=>v.pick)&&!['approved','published','done'].includes(t.status)))&&(t.reviewer===u.id||isBoss(u)));if(!L.length)return'';
  return `<section class="panel"><h3>مستني مراجعتك <span class="cnt">${L.length}</span></h3><div class="md-g sm">${L.map(t=>mediaCard(t,true)).join('')}</div></section>`}
 function adminHome(u){const tt=teamToday(u),i=tt.indexOf('<section class="panel"><h3>محتاج انتباهك'),attn=i>=0?tt.slice(i,tt.lastIndexOf('</div>')):'';
  let h=`<div class="page-head"><div><h2>أهلاً ${esc(u.name.split(' ')[0])}</h2><p>${todayLong}</p></div><div class="act row"><button class="btn" data-act="nav" data-id="gallery">المعرض</button><button class="btn" data-act="newProject">+ مشروع جديد</button><button class="btn primary" data-act="newTask">+ تاسك جديد</button></div></div>`;
@@ -2296,6 +2300,21 @@ async function driveUpload(t,file){const u=me(),p=P(t.pid);if(!canUpFinal(u,t)){
   log(`رفع الفايل النهائي "${t.title}" على الدرايف`,t.pid);
   delete UPS[t.id];commit('اترفع على الدرايف ✓ ووصل ليمنى')
  }catch(err){delete UPS[t.id];upPaint(t.id);console.warn('drive',err);toast('ما اترفعش: '+String(err&&err.message||err).slice(0,80))}}
+const versOf=t=>(t&&t.refs||[]).filter(r=>r.ver);
+const canPickVer=(u,t)=>!!u&&!!t&&(isBoss(u)||t.reviewer===u.id);
+function verBox(t,u){const V=versOf(t),mine=t.assignee===u.id,open=!['approved','published','done'].includes(t.status),pk=V.find(v=>v.pick),canUp=mine&&open,canPk=canPickVer(u,t)&&open&&!pk;
+ if(!V.length&&!canUp)return'';
+ return `<div class="vr-box"><div class="vr-h"><b>🖼 فيرجنز للاختيار</b>${pk?`<span class="chip ok">اتختار فيرجن ${pk.n} ✓${pk.pickBy?' · '+esc(U(pk.pickBy).name):''}</span>`:V.length?`<span class="chip warn">مستني الاختيار</span>`:''}</div>
+ ${V.length?`<div class="vr-g">${V.map(v=>`<figure class="vr-c${v.pick?' pk':''}${pk&&!v.pick?' off':''}"><img src="${v.img||v.thumb||''}" alt="فيرجن ${v.n}" data-act="verZoom" data-id="${t.id}" data-k="${v.id}"><figcaption><b>فيرجن ${v.n}</b>${v.pick?'<span class="vr-ok">✓ ده اللي اتختار</span>':canPk?`<button class="btn primary sm" data-act="verPick" data-id="${t.id}" data-k="${v.id}">✓ ده اللي عايزه</button>`:''}</figcaption></figure>`).join('')}</div>`:''}
+ ${canUp?`<div class="vr-up">${pk?`<p>اتختار فيرجن ${pk.n}. حط لينك الفايل النهائي تحت ودوس "سلّم"، وهيتعتمد على طول من غير مراجعة تانية.</p>`:`<p>${V.length?'مستني الاختيار. لو عايز ترفع فيرجنز تانية بدالهم:':'عايز تورّي التصميم قبل الدرايف؟ ارفع صورة أو أكتر (JPG)، وأحمد أو فاطمة يختاروا.'}</p>`}<label class="btn ${pk?'ghost':'primary'} sm">📤 ${V.length?'ارفع فيرجنز جديدة':'ارفع صور للاختيار'}<input type="file" accept="image/*" multiple data-verup="${t.id}" hidden></label></div>`:''}</div>`}
+async function verThumb(d){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,260/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.onerror=()=>res(null);im.src=d})}
+async function verUpload(t,files){const u=me();files=[...files].slice(0,6);if(!files.length)return;toast('بيرفع '+files.length+' صورة…');
+ const imgs=[];for(const f of files){const d=await shrink(f);if(d)imgs.push(d)}if(!imgs.length){toast('الصور ما اتقرتش');return}
+ t.refs=(t.refs||[]).filter(r=>!r.ver).concat(imgs.map((img,i)=>({ver:1,id:newId(),n:i+1,img,by:u.id,at:nowStamp()})));
+ if(['new','accepted'].includes(t.status))t.status='doing';
+ addComment(t.comments,`رفع ${imgs.length} فيرجن للاختيار`);log(`رفع ${imgs.length} فيرجن لـ"${t.title}"`,t.pid);
+ const to=[...new Set([t.reviewer,'fatma'].filter(x=>x&&x!==u.id&&U(x)&&U(x).active))];
+ notify(to,`🖼 ${u.name} رفع ${imgs.length} فيرجن لـ"${t.title}" (${P(t.pid).name}). اختار اللي عاجبك`,{t:'task',id:t.id});commit('اترفعت ووصلت للاختيار ✓')}
 function driveBox(t,u){if(t.kind!=='content')return'';const f=finalOf(t),can=canUpFinal(u,t);
  if(!f&&!can)return driveApi()||!['approved','published'].includes(t.status)?'':'';
  return `<div class="dv-box"><div class="dv-h"><b>📁 الفايل النهائي على الدرايف</b>${f?`<small>${esc(U(f.by).name)} · ${fmtDay(f.at.slice(0,10))} ${fmtTime(f.at.slice(11,16))}</small>`:''}</div>
@@ -2542,12 +2561,12 @@ function taskModal(t,u){
   if(canReopen(u,t))parts.push(`<div class="row"><span style="flex:1">${ST[t.status].label}. اكتشفت إنه لسه مخلصش؟</span><button class="btn sm warnb" data-act="mode" data-id="reopen">ما خلصش، رجّعه</button></div>`);
   if(parts.length)act=`<div class="actbox">${parts.join('')}</div>`;
  }
- const links=[...t.refs.filter(r=>!r.final).map(r=>`<a class="lnk" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)}</a>`),t.link&&!finalOf(t)?`<a class="lnk" href="${esc(t.link)}" target="_blank" rel="noopener">التسليم</a>`:'',t.postLink?`<a class="lnk" href="${esc(t.postLink)}" target="_blank" rel="noopener">البوست المنشور</a>`:''].filter(Boolean).join('');
+ const links=[...t.refs.filter(r=>!r.final&&!r.ver&&r.url).map(r=>`<a class="lnk" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)}</a>`),t.link&&!finalOf(t)?`<a class="lnk" href="${esc(t.link)}" target="_blank" rel="noopener">التسليم</a>`:'',t.postLink?`<a class="lnk" href="${esc(t.postLink)}" target="_blank" rel="noopener">البوست المنشور</a>`:''].filter(Boolean).join('');
  const tools=boss?`<div class="row"><button class="btn ghost sm" data-act="editTask" data-id="${t.id}">تعديل</button>${isBoss(u)?`<button class="btn ghost sm badb" data-act="mode" data-id="delete">حذف</button>`:''}</div>`:'';
  const p=P(t.pid);
  return `<div class="scrim" data-act="close"></div><div class="sheet">
   <div class="sheet-h"><div><div class="tc-top" style="margin-bottom:4px"><span class="pchip" style="--pc:${p.color}">${esc(p.name)}</span><span>${esc(t.list)}</span><span>·</span><span>${esc(t.type)}</span>${t.priority==='high'?'<span class="tag hi">عاجل</span>':''}</div><h2>${esc(t.title)}</h2><div style="margin-top:8px"><span class="pill" style="--c:${st.c}">${st.label}</span></div></div><button class="x" data-act="close" aria-label="قفل">×</button></div>
-  <div class="steps">${steps}</div>${flag}${driveBox(t,u)}
+  <div class="steps">${steps}</div>${flag}${verBox(t,u)}${driveBox(t,u)}
   <div class="info"><div><small>المسؤول</small><b>${esc(U(t.assignee).name)}</b></div><div><small>المراجعة</small><b>${esc(U(t.reviewer).name)}</b></div><div><small>الديدلاين</small><b class="num ${isLate(t)?'due late':''}">${fmtDay(t.due)} ${fmtTime(t.time)}</b></div><div><small>جولات التعديل</small><b class="num">${t.revisions}</b></div></div>
   ${act}
   ${t.brief?`<div><div class="sec-t">البريف</div><div class="brief">${withMentions(t.brief)}</div></div>`:''}
@@ -2842,9 +2861,13 @@ document.addEventListener('click',e=>{
   case'accept':t.status='accepted';commit('اتسجّل إنك استلمته');break;
   case'acceptAll':{let n=0;S.tasks.forEach(x=>{if(x.assignee===S.user&&x.due===TMRW&&x.status==='new'){x.status='accepted';n++}});commit(`استلمت ${n} تاسك لبكرة`);break}
   case'start':t.status='doing';commit('بالتوفيق');break;
-  case'submit':{const l=normUrl(val('m-link'));if(!l){toast('حط لينك التسليم الأول');break}t.link=l;t.status='submitted';addComment(t.comments,'سلّمت');log(`سلّم "${t.title}"`,t.pid);notify(t.reviewer,`سلّم "${t.title}" ومستني مراجعتك`,{t:'task',id:t.id});commit(`اتسلّم، ${U(t.reviewer).name} وصلها تنبيه`);break}
+  case'submit':{const l=normUrl(val('m-link'));if(!l){toast('حط لينك التسليم الأول');break}t.link=l;{const pk=versOf(t).find(x=>x.pick);if(pk&&t.kind==='content'){t.status='approved';t.approvedBy=pk.pickBy||t.reviewer;t.approvedAt=TODAY+' '+nowHM();if(!t.pubDate&&t.planDate){t.pubDate=t.planDate;t.pubTime=t.planTime}addComment(t.comments,`سلّم الفايل النهائي (فيرجن ${pk.n} المختار)`);log(`سلّم "${t.title}" واتعتمد بالفيرجن المختار`,t.pid);notify(pk.pickBy||t.reviewer,`سلّم "${t.title}" بفيرجن ${pk.n} اللي اخترته، واتعتمد`,{t:'task',id:t.id});notify('yumna',`${U(t.assignee).name} خلّص "${t.title}" (${P(t.pid).name}) واعتمده ${approver(t)}. نزل في فولدر ${P(t.pid).name}، حددي ميعاد النشر`,{t:'task',id:t.id});commit('اتسلّم واتعتمد ✓ وراح ليمنى');break}}t.status='submitted';addComment(t.comments,'سلّمت');log(`سلّم "${t.title}"`,t.pid);notify(t.reviewer,`سلّم "${t.title}" ومستني مراجعتك`,{t:'task',id:t.id});commit(`اتسلّم، ${U(t.reviewer).name} وصلها تنبيه`);break}
   case'blockGo':{const r=val('m-reason');if(!r){toast('اكتب السبب');break}t.prev=t.status;t.status='blocked';t.blockReason=r;addComment(t.comments,'متعطّل: '+r);notify(probTo(me()),`متعطّل في "${t.title}": ${r}`,{t:'task',id:t.id});modal.mode=null;commit('اتبعت للإدارة');break}
   case'unblock':t.status=t.prev||'doing';commit('رجع شغال');break;
+  case'verPick':{if(!t||!canPickVer(u,t))break;const V=versOf(t),v=V.find(x=>x.id===b.dataset.k);if(!v)break;V.forEach(x=>{x.pick=x.id===v.id?1:0});v.pickBy=u.id;v.pickAt=nowStamp();
+   addComment(t.comments,`اختار فيرجن ${v.n} ✓`);log(`اختار فيرجن ${v.n} في "${t.title}"`,t.pid);notify(t.assignee,`✓ ${u.name} اختار فيرجن ${v.n} في "${t.title}". حط لينك الفايل النهائي وسلّم، وهيتعتمد على طول`,{t:'task',id:t.id});
+   Promise.all(V.filter(x=>!x.pick&&x.img).map(async x=>{x.thumb=await verThumb(x.img);delete x.img})).then(()=>commit(`اتبعت لـ${U(t.assignee).name}: فيرجن ${v.n}`));break}
+  case'verZoom':{const v=versOf(t).find(x=>x.id===b.dataset.k);if(v){const w=document.createElement('div');w.className='vr-zoom';w.innerHTML=`<img src="${v.img||v.thumb}" alt="">`;w.onclick=()=>w.remove();document.body.appendChild(w)}break}
   case'approve':{const c=t.kind==='content';t.status=c?'approved':'done';t.approvedBy=S.user;t.approvedAt=TODAY+' '+nowHM();if(c&&!t.pubDate&&t.planDate){t.pubDate=t.planDate;t.pubTime=t.planTime}addComment(t.comments,c?'اتعتمد':'تمام');log(`${c?'اعتمد':'قفل'} "${t.title}"`,t.pid);notify(t.assignee,`"${t.title}" ${c?'اتعتمد':'اتقفل'}`,{t:'task',id:t.id});if(c)notify('yumna',`${U(t.assignee).name} خلّص "${t.title}" (${P(t.pid).name}) واعتمده ${approver(t)}. نزل في فولدر ${P(t.pid).name}، حددي ميعاد النشر`,{t:'task',id:t.id});commit(c?'اتعتمد وراح ليمنى للنشر':'اتقفل');break}
   case'returnGo':{const n=val('m-note');if(!n){toast('اكتب التعديلات');break}t.status='revision';t.returnedAt=TODAY+' '+nowHM();t.approvedBy=null;t.pubDate=null;t.revisions++;addComment(t.comments,n);notify(t.assignee,`"${t.title}" رجع بتعديلات: ${n}`,{t:'task',id:t.id});modal.mode=null;commit(`رجع لـ${U(t.assignee).name}`);break}
   case'publishM':{const l=normUrl(val('m-post'));if(!l){toast('حط لينك البوست');break}t.postLink=l;t.status='published';t.publishedAt=TODAY+' '+nowHM();log(`نشر "${t.title}"`,t.pid);commit('اتنشر والتاسك اتقفل');break}
@@ -2942,6 +2965,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;
  if(el.dataset.ccf){const pl=(S.plans||{})[el.dataset.plk];if(pl){pl[el.dataset.ccf]=el.value;save();renderModal()}return}
  if(el.dataset.refimg){const pl=(S.plans||{})[el.dataset.plk],it=pl&&pl.items.find(x=>x.id===el.dataset.refimg),fl=el.files&&el.files[0];if(it&&fl)shrink(fl).then(d=>{if(d){it.refImg=d;commit('اتحطت')}});return}
  if(el.dataset.shimg){const fl=el.files&&el.files[0];if(fl)shrink(fl).then(d=>{if(d){S.shootImg=d;render()}});return}
+ if(el.dataset.verup){const tk=T(el.dataset.verup),fl=el.files;if(tk&&fl&&fl.length)verUpload(tk,[...fl]);el.value='';return}
  if(el.dataset.dup){const tk=T(el.dataset.dup),fl=el.files&&el.files[0];el.value='';if(tk&&fl)driveUpload(tk,fl);return}
  if(el.dataset.plogo){const p=P(el.dataset.plogo),fl=el.files&&el.files[0];if(p&&fl&&isBoss(me()))shrink(fl).then(d=>{if(!d)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,240,240);const sq=Math.abs(im.width-im.height)/Math.max(im.width,im.height)<0.08,k=sq?Math.max(240/im.width,240/im.height):Math.min(240/im.width,240/im.height)*0.84,w=im.width*k,h=im.height*k;g.imageSmoothingQuality='high';g.drawImage(im,(240-w)/2,(240-h)/2,w,h);p.logo=c.toDataURL('image/jpeg',.9);commit('اتحط اللوجو')};im.src=d});return}
  if(el.dataset.lf){const l=(S.leads||[]).find(x=>x.id===el.dataset.lf);if(l&&isBoss(me())){l.fs=el.value;commit('اتحدّث')}return}
