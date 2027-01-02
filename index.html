@@ -775,6 +775,7 @@ input,select,textarea{border-radius:12px}
 .vr-c figcaption{display:flex;flex-direction:column;gap:6px;padding:8px;align-items:stretch;text-align:center;font-size:13px}.vr-c.pk{border-color:var(--ok)}.vr-c.off{opacity:.45}.vr-ok{color:var(--ok);font-weight:700}
 .vr-up p{margin:0 0 8px;font-size:13px;color:var(--muted)}.vr-zoom{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.vr-zoom img{max-width:94vw;max-height:92vh;border-radius:10px}
 .mv-rev{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.mv-rev textarea{width:100%}.mv-vs{display:flex;gap:6px;overflow-x:auto}.mv-v{border:2px solid var(--line);background:none;border-radius:10px;padding:3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:inherit;font-size:11.5px}.mv-v img{width:54px;height:66px;object-fit:cover;border-radius:7px}.mv-v.on{border-color:var(--accent)}
+.fl-row{display:flex;gap:6px;padding:0 12px 10px;width:100%}.fl-row input{flex:1;min-width:0;padding:6px 10px;font-size:13px}.trow.nfin{flex-wrap:wrap;border-inline-start:3px solid var(--ok)}.trow.closed .trow-title{text-decoration:line-through;opacity:.7}
 .spk-sep{margin:14px 2px 2px;font-size:13px;color:var(--muted);font-weight:700}.spk-c.done{opacity:.75}
 .spk{display:flex;flex-direction:column;gap:8px}.spk-c{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.spk-c.live{border-color:var(--accent)}.spk-m{flex:1;display:flex;flex-direction:column;min-width:0}.spk-m small{color:var(--muted);font-size:12.5px}
 .sh-ed>label{order:-2}.sh-ed #sh-ref{order:-1}
@@ -1241,6 +1242,9 @@ const isBoss=u=>u.role==='admin'||u.role==='manager';
 const seesAll=u=>isBoss(u)||u.role==='publisher';
 const active=()=>S.users.filter(u=>u.active);
 const isClosed=t=>['approved','published','done'].includes(t.status);
+const needsFinal=t=>!!t&&t.kind==='content'&&t.status==='approved'&&!(t.refs||[]).some(r=>r.final)&&t.assignee!=='yumna';
+const isDone=t=>isClosed(t)&&!needsFinal(t);
+const canFinal=(u,t)=>!!u&&needsFinal(t)&&(t.assignee===u.id||isBoss(u));
 const canReopen=(u,t)=>isClosed(t)&&(isBoss(u)||(t.assignee===u.id&&t.status==='done'));
 const isLate=t=>!isClosed(t)&&t.due<TODAY;
 const byTime=(a,b)=>(a.due+a.time).localeCompare(b.due+b.time);
@@ -1456,7 +1460,8 @@ function topbar(u){
 function taskRow(t,opts={}){
  const st=ST[t.status],late=isLate(t),closed=isClosed(t);
  const check=t.kind==='todo'?`<span class="chk ${closed?'on':''}" ${(!closed&&(t.assignee===S.user||isBoss(me())))?`data-act="checkTodo" data-id="${t.id}" role="checkbox" aria-checked="false" aria-label="خلّص التاسك"`:closed&&canReopen(me(),t)?`data-act="reopenAsk" data-id="${t.id}" role="checkbox" aria-checked="true" aria-label="رجّعه مش خلصان" title="ما خلصش؟ دوس هنا ترجّعه"`:''}></span>`:`<span class="sdot" style="--c:${st.c}"></span>`;
- return `<div class="trow ${closed?'closed':''}">${check}<button class="trow-main" data-act="open" data-id="${t.id}"><span class="trow-title">${esc(t.title)}${t.priority==='high'?' <span class="tag hi">عاجل</span>':''}</span><span class="trow-meta">${opts.project?`<span class="pchip" style="--pc:${P(t.pid).color}">${esc(P(t.pid).name)}</span>`:''}${t.kind==='content'?`<span class="pill" style="--c:${st.c}">${st.label}</span>`:t.status!=='done'&&t.status!=='new'&&t.status!=='accepted'?`<span class="pill" style="--c:${st.c}">${st.label}</span>`:''}<span class="due num ${late?'late':''}">${late?'متأخر · ':''}${fmtDay(t.due)} ${fmtTime(t.time)}</span>${opts.who!==false?`<span class="who-s">${av(t.assignee)}${esc(U(t.assignee).name)}</span>`:''}${t.comments.length?`<span class="cc">${t.comments.length} كومنت</span>`:''}</span></button></div>`;
+ const nf=canFinal(me(),t);
+ return `<div class="trow ${isDone(t)?'closed':''}${nf?' nfin':''}">${check}<button class="trow-main" data-act="open" data-id="${t.id}"><span class="trow-title">${esc(t.title)}${t.priority==='high'?' <span class="tag hi">عاجل</span>':''}</span><span class="trow-meta">${opts.project?`<span class="pchip" style="--pc:${P(t.pid).color}">${esc(P(t.pid).name)}</span>`:''}${t.kind==='content'?`<span class="pill" style="--c:${st.c}">${st.label}</span>`:t.status!=='done'&&t.status!=='new'&&t.status!=='accepted'?`<span class="pill" style="--c:${st.c}">${st.label}</span>`:''}<span class="due num ${late?'late':''}">${late?'متأخر · ':''}${fmtDay(t.due)} ${fmtTime(t.time)}</span>${opts.who!==false?`<span class="who-s">${av(t.assignee)}${esc(U(t.assignee).name)}</span>`:''}${t.comments.length?`<span class="cc">${t.comments.length} كومنت</span>`:''}</span></button>${nf?`<div class="fl-row"><input type="url" id="fl-${t.id}" dir="ltr" placeholder="📁 حط لينك الدرايف بعد ما ترفع الفايل النهائي" value="${esc(/drive\.google|dropbox|wetransfer/i.test(t.link||'')?t.link:'')}"><button class="btn primary sm" data-act="finalLink" data-id="${t.id}">✓ اترفع</button></div>`:''}</div>`;
 }
 const emptyBox=t=>`<div class="empty">${t}</div>`;
 const sheet=(title,body,form)=>`<div class="scrim" data-act="close"></div><${form?`form data-form="${form}"`:'div'} class="sheet"><div class="sheet-h"><h2>${title}</h2><button type="button" class="x" data-act="close" aria-label="قفل">×</button></div>${body}</${form?'form':'div'}>`;
@@ -1593,7 +1598,7 @@ PTABS.todos=(u,p)=>{
  const lists=[...new Set(ts.map(t=>t.list))];
  let html=`<div class="row" style="justify-content:space-between"><p class="muted">${seesAll(u)?'كل تاسكات المشروع':'التاسكات اللي عليك في المشروع ده'}</p>${isBoss(u)?`<button class="btn primary sm" data-act="newTask" data-pid="${p.id}">+ تاسك</button>`:''}</div>`;
  if(!lists.length)return html+emptyBox('مفيش تاسكات هنا.');
- html+=lists.map(l=>{const items=ts.filter(t=>t.list===l),dn=items.filter(isClosed).length;return `<section class="tlist"><div class="tl-h"><h3>${esc(l)}</h3><span class="num muted">${dn} من ${items.length} خلص</span><span class="bar mini"><i style="width:${Math.round(dn/items.length*100)}%;background:${p.color}"></i></span>${isBoss(u)?`<button class="btn ghost sm" data-act="newTask" data-pid="${p.id}" data-list="${esc(l)}">+ إضافة</button>`:''}</div>${items.filter(t=>!isClosed(t)).map(t=>taskRow(t)).join('')}${items.filter(isClosed).length?`<details class="done-d"><summary>اللي خلص (${dn})</summary>${items.filter(isClosed).map(t=>taskRow(t)).join('')}</details>`:''}</section>`}).join('');
+ html+=lists.map(l=>{const items=ts.filter(t=>t.list===l),dn=items.filter(isDone).length;return `<section class="tlist"><div class="tl-h"><h3>${esc(l)}</h3><span class="num muted">${dn} من ${items.length} خلص</span><span class="bar mini"><i style="width:${Math.round(dn/items.length*100)}%;background:${p.color}"></i></span>${isBoss(u)?`<button class="btn ghost sm" data-act="newTask" data-pid="${p.id}" data-list="${esc(l)}">+ إضافة</button>`:''}</div>${items.filter(t=>!isDone(t)).map(t=>taskRow(t)).join('')}${items.filter(isDone).length?`<details class="done-d"><summary>اللي خلص (${dn})</summary>${items.filter(isDone).map(t=>taskRow(t)).join('')}</details>`:''}</section>`}).join('');
  return html;
 };
 PTABS.board=(u,p)=>{
@@ -1629,15 +1634,15 @@ PTABS.docs=(u,p)=>{
 
 VIEWS.mine=u=>{
  const mine=S.tasks.filter(t=>t.assignee===u.id);
- const g={late:mine.filter(isLate).sort(byTime),today:mine.filter(t=>t.due===TODAY&&!isClosed(t)).sort(byTime),next:mine.filter(t=>t.due>TODAY&&!isClosed(t)).sort(byTime),done:mine.filter(isClosed).sort(byTime).reverse()};
+ const g={fin:mine.filter(needsFinal).sort(byTime),late:mine.filter(isLate).sort(byTime),today:mine.filter(t=>t.due===TODAY&&!isClosed(t)).sort(byTime),next:mine.filter(t=>t.due>TODAY&&!isClosed(t)).sort(byTime),done:mine.filter(isDone).sort(byTime).reverse()};
  const rv=(isBoss(u)||u.role==='publisher')?S.tasks.filter(t=>t.status==='submitted'&&(t.reviewer===u.id||isAdmin(u))).sort(byTime):[];
  const pend=mine.filter(t=>t.due===TMRW&&t.status==='new');
  let html=`<div class="page-head"><div><h2>تاسكاتي</h2><p>كل اللي عليك في كل المشاريع.</p></div><div class="act row">${isBoss(u)?'':`<button class="btn badb" data-act="problem">عندي مشكلة</button>`}</div></div>`;
  if(pend.length)html+=`<div class="banner info"><span>عندك ${pend.length} تاسك بكرة مستني تأكيد استلامك.</span><button class="btn primary sm" data-act="acceptAll">استلمت الكل</button></div>`;
  const sec=(t,arr,cls)=>arr.length?`<section class="tlist ${cls||''}"><div class="tl-h"><h3>${t}</h3><span class="num muted">${arr.length}</span></div>${arr.map(x=>taskRow(x,{project:true,who:false})).join('')}</section>`:'';
  if(rv.length)html+=`<section class="tlist rvq"><div class="tl-h"><h3>مستني مراجعتك</h3><span class="num muted">${rv.length}</span></div>${rv.map(x=>taskRow(x,{project:true})).join('')}</section>`;
- html+=sec('متأخر',g.late,'latel')+sec('النهارده',g.today)+sec('الجاي',g.next);
- if(!g.late.length&&!g.today.length&&!g.next.length&&!rv.length)html+=emptyBox('مفيش حاجة عليك دلوقتي.');
+ html+=sec('✓ اتعتمد · ارفع على الدرايف وحط اللينك',g.fin,'finl')+sec('متأخر',g.late,'latel')+sec('النهارده',g.today)+sec('الجاي',g.next);
+ if(!g.fin.length&&!g.late.length&&!g.today.length&&!g.next.length&&!rv.length)html+=emptyBox('مفيش حاجة عليك دلوقتي.');
  if(g.done.length)html+=`<details class="done-d"><summary>اللي خلص (${g.done.length})</summary>${g.done.map(x=>taskRow(x,{project:true,who:false})).join('')}</details>`;
  return html;
 };
@@ -2568,6 +2573,7 @@ function taskModal(t,u){
   if(mine&&t.status==='blocked')parts.push(`<div class="row"><span style="flex:1">اتحلّت المشكلة؟</span><button class="btn primary sm" data-act="unblock" data-id="${t.id}">رجعت أشتغل</button></div>`);
   if((boss||t.reviewer===u.id)&&t.status==='submitted')parts.push(`<div class="row"><span style="flex:1">التسليم جاهز للمراجعة.</span><button class="btn sm okb" data-act="approve" data-id="${t.id}">${content?'اعتماد':'تمام، خلص'}</button><button class="btn sm warnb" data-act="mode" data-id="return">رجّعه بتعديلات</button></div>`);
   else if(mine&&t.status==='submitted')parts.push(`<span>اتسلّم. مستني مراجعة ${esc(U(t.reviewer).name)}.</span>`);
+  if(canFinal(u,t))parts.push(`<label for="m-final">اتعتمد ✓ ارفع الفايل النهائي على الدرايف وحط اللينك هنا</label><div class="row"><input type="url" id="m-final" dir="ltr" placeholder="https://drive.google.com/..." value="${esc(/drive\.google|dropbox|wetransfer/i.test(t.link||'')?t.link:'')}"><button class="btn primary sm" data-act="finalLink" data-id="${t.id}">✓ اترفع</button></div>`);
   if(content&&pub&&t.status==='approved')parts.push(`<label for="m-post">لينك البوست بعد النشر</label><div class="row"><input type="url" id="m-post" placeholder="https://instagram.com/p/..."><button class="btn primary sm" data-act="publishM" data-id="${t.id}">اتنشر</button></div>`);
   if(canReopen(u,t))parts.push(`<div class="row"><span style="flex:1">${ST[t.status].label}. اكتشفت إنه لسه مخلصش؟</span><button class="btn sm warnb" data-act="mode" data-id="reopen">ما خلصش، رجّعه</button></div>`);
   if(parts.length)act=`<div class="actbox">${parts.join('')}</div>`;
@@ -2872,9 +2878,13 @@ document.addEventListener('click',e=>{
   case'accept':t.status='accepted';commit('اتسجّل إنك استلمته');break;
   case'acceptAll':{let n=0;S.tasks.forEach(x=>{if(x.assignee===S.user&&x.due===TMRW&&x.status==='new'){x.status='accepted';n++}});commit(`استلمت ${n} تاسك لبكرة`);break}
   case'start':t.status='doing';commit('بالتوفيق');break;
-  case'submit':{const l=normUrl(val('m-link'));if(!l){toast('حط لينك التسليم الأول');break}t.link=l;{const pk=versOf(t).find(x=>x.pick);if(pk&&t.kind==='content'){t.status='approved';t.approvedBy=pk.pickBy||t.reviewer;t.approvedAt=TODAY+' '+nowHM();if(!t.pubDate&&t.planDate){t.pubDate=t.planDate;t.pubTime=t.planTime}addComment(t.comments,`سلّم الفايل النهائي (فيرجن ${pk.n} المختار)`);log(`سلّم "${t.title}" واتعتمد بالفيرجن المختار`,t.pid);notify(pk.pickBy||t.reviewer,`سلّم "${t.title}" بفيرجن ${pk.n} اللي اخترته، واتعتمد`,{t:'task',id:t.id});notify('yumna',`${U(t.assignee).name} خلّص "${t.title}" (${P(t.pid).name}) واعتمده ${approver(t)}. نزل في فولدر ${P(t.pid).name}، حددي ميعاد النشر`,{t:'task',id:t.id});commit('اتسلّم واتعتمد ✓ وراح ليمنى');break}}t.status='submitted';addComment(t.comments,'سلّمت');log(`سلّم "${t.title}"`,t.pid);notify(t.reviewer,`سلّم "${t.title}" ومستني مراجعتك`,{t:'task',id:t.id});commit(`اتسلّم، ${U(t.reviewer).name} وصلها تنبيه`);break}
+  case'submit':{const l=normUrl(val('m-link'));if(!l){toast('حط لينك التسليم الأول');break}t.link=l;{const pk=versOf(t).find(x=>x.pick);if(pk&&t.kind==='content'){t.status='approved';t.approvedBy=pk.pickBy||t.reviewer;t.approvedAt=TODAY+' '+nowHM();if(!t.pubDate&&t.planDate){t.pubDate=t.planDate;t.pubTime=t.planTime}if(/^https?:\/\//.test(l))t.refs=(t.refs||[]).filter(r=>!r.final).concat([{url:l,label:'الفايل النهائي · درايف',final:1,at:nowStamp(),by:u.id,manual:1}]);addComment(t.comments,`سلّم الفايل النهائي (فيرجن ${pk.n} المختار)`);log(`سلّم "${t.title}" واتعتمد بالفيرجن المختار`,t.pid);notify(pk.pickBy||t.reviewer,`سلّم "${t.title}" بفيرجن ${pk.n} اللي اخترته، واتعتمد`,{t:'task',id:t.id});notify('yumna',`${U(t.assignee).name} خلّص "${t.title}" (${P(t.pid).name}) واعتمده ${approver(t)}. نزل في فولدر ${P(t.pid).name}، حددي ميعاد النشر`,{t:'task',id:t.id});commit('اتسلّم واتعتمد ✓ وراح ليمنى');break}}t.status='submitted';addComment(t.comments,'سلّمت');log(`سلّم "${t.title}"`,t.pid);notify(t.reviewer,`سلّم "${t.title}" ومستني مراجعتك`,{t:'task',id:t.id});commit(`اتسلّم، ${U(t.reviewer).name} وصلها تنبيه`);break}
   case'blockGo':{const r=val('m-reason');if(!r){toast('اكتب السبب');break}t.prev=t.status;t.status='blocked';t.blockReason=r;addComment(t.comments,'متعطّل: '+r);notify(probTo(me()),`متعطّل في "${t.title}": ${r}`,{t:'task',id:t.id});modal.mode=null;commit('اتبعت للإدارة');break}
   case'unblock':t.status=t.prev||'doing';commit('رجع شغال');break;
+  case'finalLink':{if(!t||!canFinal(u,t))break;const inp=b.closest('.sheet')?document.getElementById('m-final'):document.getElementById('fl-'+t.id);const l=normUrl(inp?inp.value:'');if(!l||!/^https?:\/\//.test(l)){toast('حط لينك الدرايف الأول');break}
+   t.refs=(t.refs||[]).filter(r=>!r.final).concat([{url:l,label:'الفايل النهائي · درايف',final:1,at:nowStamp(),by:u.id,manual:1}]);t.link=l;const pp=P(t.pid);
+   const pub=t.pubDate?`${fmtDay(t.pubDate)}${t.pubTime?' '+fmtTime(t.pubTime):''}`:'';
+   addComment(t.comments,'✓ اترفع الفايل النهائي على الدرايف');notify('yumna',`✅ الفايل النهائي جاهز: ${pp.name} · ${t.title}${pub?' · ينزل '+pub:''}\n${l}`,{t:'task',id:t.id});log(`حط لينك الفايل النهائي "${t.title}"`,t.pid);commit('تم ✓ ووصل ليمنى والكالندر');break}
   case'mvVer':{modal.ver=b.dataset.k;renderModal();break}
   case'mvMode':{modal.mode=id||null;renderModal();const ta=document.getElementById('mv-note');if(ta)ta.focus();break}
   case'mvFix':{if(!t||!canPickVer(u,t))break;const n=val('mv-note');if(!n){toast('اكتب التعديل');break}const v=versOf(t).find(x=>x.id===b.dataset.k);
