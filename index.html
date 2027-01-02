@@ -731,6 +731,22 @@ input,select,textarea{border-radius:12px}
 .dv-up{justify-self:start;cursor:pointer}
 .dv-bar{position:relative;height:22px;border-radius:11px;background:var(--line);overflow:hidden}.dv-bar i{position:absolute;inset:0 auto 0 0;background:var(--ok);transition:width .3s}[dir=rtl] .dv-bar i{inset:0 0 0 auto}.dv-bar span{position:relative;display:block;text-align:center;font-size:12px;line-height:22px;font-weight:600}
 .cp-fin{display:grid;gap:4px;justify-items:center;text-decoration:none;color:inherit}.cp-fin img{width:86px;height:86px;object-fit:cover;border-radius:8px}.cp-fin b{font-size:10px;color:#1a7f5a}
+.shoot-top svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}.sh-ref .cp-ref{display:grid;gap:2px;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.sh-ref .cp-ref span{font-size:11px;color:var(--muted)}
+.shoot-top{padding:10px 0;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.st-t{display:flex;align-items:center;gap:10px}.st-t div{display:grid}.st-t small{color:var(--muted)}
+.st-prog{display:flex;align-items:center;gap:10px}.st-prog .sc-bar{flex:1}
+.sh-list{display:grid;gap:10px;margin-top:12px}
+.sh-card{border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px;background:color-mix(in srgb,var(--line) 20%,transparent)}
+.sh-card.cur{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.sh-card.st-done{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));opacity:.8}.sh-card.st-missing{border-color:color-mix(in srgb,var(--warn) 60%,var(--line))}.sh-card.st-changed,.sh-card.st-replaced{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.sh-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sh-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:700;font-size:13px}
+.sh-tm{font-size:14px}input.sh-tm{width:110px}.sh-who{font-size:12px;color:var(--muted)}.sh-mv{margin-inline-start:auto;display:flex;gap:4px}
+.sh-b{display:grid;gap:6px}.sh-idea{font-size:16px}.sh-ref{display:grid;gap:4px}.sh-ref img,.sh-prev{max-width:180px;border-radius:10px}.sh-ref.new{border:1px dashed var(--accent);border-radius:10px;padding:8px}.sh-ref small{color:var(--accent);font-weight:600}
+.sh-note{border-inline-start:3px solid var(--warn);padding:4px 10px;white-space:pre-wrap}.sh-note small{color:var(--muted)}
+.sh-a{display:flex;gap:6px;flex-wrap:wrap}.sh-a .btn{min-height:40px}.okb{background:var(--ok)!important;color:#fff!important;border-color:var(--ok)!important}
+.sh-ed{display:grid;gap:8px}.sh-ed textarea,.sh-ed input{width:100%;min-width:0}
+.chip.accent{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+.shoot-live{display:block;width:100%;text-align:start;background:var(--accent);color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:700;margin-bottom:12px;cursor:pointer}
 .dh-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.dh-h h3{margin:0}.dh-h .seg{margin-inline-start:auto}
 .dp-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
 .dp-c{flex:none;width:168px;scroll-snap-align:start;border:1px solid var(--line);border-radius:14px;background:none;color:inherit;padding:0;overflow:hidden;cursor:pointer;text-align:start;display:flex;flex-direction:column}
@@ -946,7 +962,7 @@ const HM=ts=>{if(!ts)return null;const d=new Date(ts);return pad(d.getHours())+'
 const DAYOF=ts=>ts?ymd(new Date(ts)):TODAY;
 const STAMP=ts=>ts?DAYOF(ts)+' '+HM(ts):null;
 const ISO=(day,hm)=>day&&hm?new Date(day+'T'+hm+':00').toISOString():null;
-const LOCAL_KEYS=['slMod','slRange','slFrom','slTo','slTab','view','pid','ptab','month','track','nudged','salesDig','digestDay','planOff','rFilter','naser','pingWith'];
+const LOCAL_KEYS=['slMod','slRange','slFrom','slTo','slTab','view','pid','ptab','month','track','nudged','salesDig','digestDay','planOff','rFilter','naser','pingWith','shootPid','shootStart','shootMode','dpk','gType','gFrom','gTo','gP'];
 function emptyState(){const s=seed();return Object.assign(s,{users:[],projects:[],tasks:[],messages:[],chats:[],events:[],docs:[],pings:[],notifs:[],att:{},breaks:{},activity:[],plans:{},strikes:[],deds:[],directs:[],leads:[],reports:[],problems:[],user:null,view:'home'})}
 function lkey(){return 's99hq-local-'+(S.user||'_')}
 function saveLocal(){try{const o={};LOCAL_KEYS.forEach(k=>o[k]=S[k]);localStorage.setItem(lkey(),JSON.stringify(o))}catch(e){}}
@@ -986,8 +1002,8 @@ function applyData(D){
  S.liveFrom=S.policy.liveFrom||TODAY;S.scoreFrom=S.liveFrom.slice(0,7);
  S.att={};D.attendance.forEach(a=>{const u=UN(a.user_id);if(!u)return;(S.att[u]=S.att[u]||{})[a.day]={in:HM(a.clock_in),out:HM(a.clock_out),summary:a.summary||''}});
  S.breaks={};D.breaks.slice().sort((a,b)=>a.started_at.localeCompare(b.started_at)).forEach(b=>{const u=UN(b.user_id);if(!u)return;S.breaks[u]=S.breaks[u]||{};(S.breaks[u][b.day]=S.breaks[u][b.day]||[]).push({id:b.id,type:b.type,start:Date.parse(b.started_at),end:b.ended_at?Date.parse(b.ended_at):null})});
- const its={};D.plan_items.forEach(i=>(its[i.plan_id]=its[i.plan_id]||[]).push({id:i.id,date:i.post_date,time:i.post_time?i.post_time.slice(0,5):'',type:i.type,platform:i.platform,idea:i.idea,caption:i.caption,ref:i.ref,refImg:i.ref_img||undefined,mat:i.material||'',who:UN(i.who),taskId:i.task_id||null,whoSet:true,platSet:true}));S.piMatOn=(D.plan_items||[]).length?('material' in D.plan_items[0]):!!S.piMatOn;
- S.plans={};D.plans.forEach(p=>{S.plans[p.project_id+'|'+p.start_date]={id:p.id,pid:p.project_id,start:p.start_date,status:p.status,location:p.location||'',shoot:p.shoot_date||'',by:UN(p.sent_by),approvedBy:UN(p.approved_by),approvedAt:p.approved_at?DAYOF(p.approved_at):null,items:its[p.id]||[]}});
+ const its={};D.plan_items.forEach(i=>(its[i.plan_id]=its[i.plan_id]||[]).push({id:i.id,date:i.post_date,time:i.post_time?i.post_time.slice(0,5):'',type:i.type,platform:i.platform,idea:i.idea,caption:i.caption,ref:i.ref,refImg:i.ref_img||undefined,mat:i.material||'',sh:i.shoot&&Object.keys(i.shoot).length?i.shoot:undefined,who:UN(i.who),taskId:i.task_id||null,whoSet:true,platSet:true}));S.piMatOn=(D.plan_items||[]).length?('material' in D.plan_items[0]):!!S.piMatOn;S.piShootOn=(D.plan_items||[]).length?('shoot' in D.plan_items[0]):!!S.piShootOn;
+ S.plans={};D.plans.forEach(p=>{S.plans[p.project_id+'|'+p.start_date]={id:p.id,pid:p.project_id,start:p.start_date,status:p.status,location:p.location||'',shoot:p.shoot_date||'',by:UN(p.sent_by),approvedBy:UN(p.approved_by),approvedAt:p.approved_at?DAYOF(p.approved_at):null,sess:p.shoot_log||{},items:its[p.id]||[]}});S.plShootOn=(D.plans||[]).length?('shoot_log' in D.plans[0]):!!S.plShootOn;
  S.strikes=D.strikes.map(x=>({id:x.id,uid:UN(x.user_id),by:UN(x.by_user),day:x.day,reason:x.reason,note:x.note||''}));
  S.deds=D.manual_deductions.map(x=>({id:x.id,uid:UN(x.user_id),by:UN(x.by_user),day:x.day,days:Number(x.days),reason:x.reason}));
  S.directs=D.directs.slice().sort((a,b)=>a.created_at.localeCompare(b.created_at)).map(d=>({id:d.id,from:d.kind==='auto'?'fatma':UN(d.sender),to:UN(d.recipient),kind:d.kind,text:d.body,points:d.points||null,pid:d.project_id,dl:d.deadline?d.deadline.slice(0,5):null,day:DAYOF(d.created_at),at:fmtTime(HM(d.created_at)),readAt:d.read_at?fmtTime(HM(d.read_at)):null,_readTs:d.read_at}));
@@ -1020,7 +1036,7 @@ function buildRows(){
  S.docs.forEach(d=>put('docs',d.id,{id:d.id,project_id:d.pid,title:d.title,url:d.url,author:UID(d.by)}));
  S.activity.forEach(a=>{a._k=a._k||newId();put('activity_log',a._k,{actor:UID(a.by),project_id:a.pid&&/^[0-9a-f-]{36}$/.test(a.pid)?a.pid:null,body:a.text})});
  Object.values(S.plans||{}).forEach(pl=>{pl.id=pl.id||newId();put('plans',pl.id,{id:pl.id,project_id:pl.pid,start_date:pl.start,status:pl.status||'draft',location:pl.location||null,shoot_date:pl.shoot||null,sent_by:UID(pl.by),approved_by:UID(pl.approvedBy)});
-  (pl.items||[]).forEach(i=>put('plan_items',i.id,{id:i.id,plan_id:pl.id,post_date:i.date,post_time:i.time||null,type:i.type,platform:i.platform||defPlat(i.type),idea:i.idea||'',caption:i.caption||'',ref:i.ref||'',ref_img:i.refImg||null,who:UID(i.who),task_id:i.taskId||null}));if(S.piMatOn)(pl.items||[]).forEach(i=>{if(R.plan_items&&R.plan_items[i.id])R.plan_items[i.id].material=i.mat||''})});
+  (pl.items||[]).forEach(i=>put('plan_items',i.id,{id:i.id,plan_id:pl.id,post_date:i.date,post_time:i.time||null,type:i.type,platform:i.platform||defPlat(i.type),idea:i.idea||'',caption:i.caption||'',ref:i.ref||'',ref_img:i.refImg||null,who:UID(i.who),task_id:i.taskId||null}));if(S.piMatOn)(pl.items||[]).forEach(i=>{if(R.plan_items&&R.plan_items[i.id])R.plan_items[i.id].material=i.mat||''});if(S.piShootOn)(pl.items||[]).forEach(i=>{if(R.plan_items&&R.plan_items[i.id])R.plan_items[i.id].shoot=i.sh||{}});if(S.plShootOn&&R.plans&&R.plans[pl.id])R.plans[pl.id].shoot_log=pl.sess||{}});
  S.strikes.filter(x=>UID(x.uid)).forEach(x=>put('strikes',x.id,{id:x.id,user_id:UID(x.uid),by_user:UID(x.by),day:x.day,reason:x.reason,note:x.note||''}));
  S.deds.filter(x=>UID(x.uid)).forEach(x=>put('manual_deductions',x.id,{id:x.id,user_id:UID(x.uid),by_user:UID(x.by),day:x.day,days:x.days,reason:x.reason}));
  S.directs.forEach(d=>{if(!UID(d.to))return;if(d.readAt&&!d._readTs)d._readTs=new Date().toISOString();put('directs',d.id,{id:d.id,sender:d.kind==='auto'?null:UID(d.from),recipient:UID(d.to),kind:d.kind||'msg',project_id:d.pid||null,body:d.text,points:d.points||null,deadline:d.dl||null,read_at:d._readTs||null})});
@@ -1393,8 +1409,8 @@ const cmtList=arr=>`<div class="cmts">${arr.map(c=>`<div class="cmt">${av(c.by)}
 /* ---------- views ---------- */
 const VIEWS={};
 VIEWS.home=u=>{
- if(isAdmin(u))return adminHome(u);
- let html='';
+ if(isAdmin(u))return shootBanner(u)+adminHome(u);
+ let html=shootBanner(u);
  if(noAtt(u))html+=shootHome(u);
  if(u.schedule&&!noAtt(u)){
   const a=dayAtt(u,TODAY),s=u.schedule;
@@ -1468,7 +1484,7 @@ PTABS.plan=(u,p)=>{
  const unsent=items.filter(i=>!i.taskId&&i.idea),st=pl?PST[pl.status]:PST.draft;
  let h=`<div class="pl-head"><div class="seg">${[[0,'الشهر ده'],[1,'الشهر الجاي']].map(([k,l])=>`<button class="${c.off===k?'on':''}" data-act="planOff" data-id="${k}">${l}</button>`).join('')}</div>
   <div class="pl-sum"><b>${f(c.s)} – ${f(c.e)}</b><span class="num">${items.length}${p.pkg?` من ${p.pkg}`:''} بند</span><span class="chip ${st[1]}">${st[0]}</span></div>
-  <div class="row">${ed&&items.length?`<button class="btn ghost sm" data-act="ccal" data-id="${p.id}">كالندر العميل (PDF)</button>`:''}${ed&&p.pkg&&items.length<p.pkg?`<button class="btn ghost sm" data-act="planFill" data-id="${p.id}">جهّز ${p.pkg-items.length} بند فاضي</button>`:''}${ed?`<button class="btn ghost sm" data-act="planAdd" data-id="${p.id}">+ بند</button>`:''}${ed&&!isBoss(u)&&unsent.length&&(!pl||pl.status!=='review')?`<button class="btn primary sm" data-act="planSend" data-id="${p.id}">ابعتها للاعتماد</button>`:''}${isBoss(u)&&unsent.length?`<button class="btn primary sm" data-act="planGo" data-id="${p.id}">اعتمد ونزّل ${unsent.length} تاسك</button>`:''}</div></div>`;
+  <div class="row">${canShoot(u)&&items.length?`<button class="btn primary sm" data-act="shootStart" data-id="${p.id}">📸 ${(pl&&pl.sess&&pl.sess.start&&!pl.sess.end)?'كمّل التصوير':'بدء التصوير'}</button>`:''}${ed&&items.length?`<button class="btn ghost sm" data-act="ccal" data-id="${p.id}">كالندر العميل (PDF)</button>`:''}${ed&&p.pkg&&items.length<p.pkg?`<button class="btn ghost sm" data-act="planFill" data-id="${p.id}">جهّز ${p.pkg-items.length} بند فاضي</button>`:''}${ed?`<button class="btn ghost sm" data-act="planAdd" data-id="${p.id}">+ بند</button>`:''}${ed&&!isBoss(u)&&unsent.length&&(!pl||pl.status!=='review')?`<button class="btn primary sm" data-act="planSend" data-id="${p.id}">ابعتها للاعتماد</button>`:''}${isBoss(u)&&unsent.length?`<button class="btn primary sm" data-act="planGo" data-id="${p.id}">اعتمد ونزّل ${unsent.length} تاسك</button>`:''}</div></div>`;
  if(items.length){const ps=planStats(p,c.s);h+=`<div class="pl-stats"><span><b>${ps.total}</b>إجمالي</span><span><b>${ps.post}</b>Posts</span><span><b>${ps.reel}</b>Reels</span><span><b>${ps.sched}</b>متسكادول</span><span><b>${ps.pub}</b>اتنشر</span><span><b>${ps.ready}</b>جاهز</span><span><b>${ps.wip}</b>لسه بيتعمل</span>${p.pkg?`<span><b>${ps.left}</b>متبقي من ${p.pkg}</span>`:''}</div>`}
  if(!items.length)return h+emptyBox(ed?`الخطة فاضية. دوس "جهّز ${p.pkg||''} بند فاضي" وابدأ اكتب الأفكار.`:'لسه مفيش خطة للشهر ده.');
  const who=active().filter(x=>['staff','manager','admin'].includes(x.role)&&x.id!=='ahmed');
@@ -2043,12 +2059,68 @@ VIEWS.team=u=>{
  return `<div class="page-head"><div><h2>الحسابات والصلاحيات</h2><p>إنت بس اللي بتشوف الصفحة دي.</p></div></div>
  ${S.users.some(x=>!x.active)?`<section class="panel" style="border-color:var(--accent)"><h3>مستنيين التفعيل</h3>${S.users.filter(x=>!x.active).map(x=>{const h=hintFor(x.username);return `<div class="sl-row">${av(x.id)}<div class="sl-m"><b>${esc(x.name)} <span class="handle">@${esc(x.username)}</span></b><small>${h?`هيتفعّل كـ ${esc(h.title)} وينضاف لـ ${h.projects.length} مشروع`:'هيتفعّل كـ "تيم". حدد صلاحيته ومشاريعه بعد التفعيل.'}</small></div><button class="btn primary sm" data-act="toggleUser" data-id="${x.id}">فعّل</button></div>`}).join('')}</section>`:''}
  ${resetsBox(u)?`<section class="panel"><h3>طلبات نسيان كلمة السر</h3><div class="alerts">${resetsBox(u)}</div></section>`:''}
+ <section class="panel"><h3>📸 مين بيدير يوم التصوير</h3><p class="muted" style="margin:0 0 8px;font-size:13px">انت وفاطمة دايمًا. علّم على اللي بينزل التصوير كمان (زي سارة أو إسراء).</p><div class="row" style="gap:6px;flex-wrap:wrap">${S.users.filter(x=>x.active&&x.role!=='admin'&&x.role!=='manager').map(x=>`<button class="btn sm ${((S.policy||{}).shooters||[]).includes(x.id)?'primary':'ghost'}" data-act="shooterTg" data-id="${x.id}">${((S.policy||{}).shooters||[]).includes(x.id)?'✓ ':''}${esc(x.name)}</button>`).join('')}</div></section>
  <section class="panel"><h3>📁 ربط الدرايف <span class="cnt">${driveApi()?'متربط ✓':'مش متربط'}</span></h3><p class="muted" style="margin:0 0 8px;font-size:13px">الفايلات النهائية بتترفع على درايف S99 في: S99 Content / العميل / الشهر / Final. الصق هنا رابط الـWeb app بتاع سكريبت الدرايف.</p><form class="row" data-form="dapi" style="gap:8px;flex-wrap:wrap"><input id="dapi" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(driveApi())}" style="flex:1;min-width:220px"><button class="btn primary sm" type="submit">${driveApi()?'حدّث':'اربط'}</button></form></section>
  <p class="hint">أي حد جديد بيعمل حسابه بنفسه من صفحة الدخول (حساب جديد)، وبيظهر هنا تفعّله.</p>
  <section class="panel"><div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>مشاريع</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>
  <section class="panel"><h3>كل صلاحية بتعمل إيه</h3><div class="perm">${Object.values(ROLES).map(r=>`<span><b>${r.label}:</b> ${r.desc}</span>`).join('')}</div></section>`;
 };
 
+
+/* ---------- shoot day: run the plan on location, then hand everything to the designer & editor ---------- */
+const canShoot=u=>!!u&&(isBoss(u)||((S.policy||{}).shooters||[]).includes(u.id));
+const SHS={done:['تم التنفيذ ✓','ok'],missing:['ناقص','warn'],changed:['اتعدّل','accent'],replaced:['اتغيّر الريفرنس','accent']};
+const isVideoType=ty=>/ريل|فيديو|reel|video/i.test(ty||'');
+function shootPlan(){const p=P(S.shootPid);if(!p)return null;const pl=getPlan(p,S.shootStart,false);return pl?{p,pl}:null}
+function shootItems(pl){return (pl.items||[]).slice().sort((a,b)=>{const x=(a.sh||{}).o,y=(b.sh||{}).o;if(x!=null&&y!=null)return x-y;if(x!=null)return -1;if(y!=null)return 1;return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''))})}
+function shootRenumber(pl){shootItems(pl).forEach((it,i)=>{it.sh=Object.assign({},it.sh||{},{o:i})})}
+VIEWS.shoot=u=>{const sp=shootPlan();if(!sp||!canShoot(u)){S.view='home';return VIEWS.home(u)}const{p,pl}=sp,ss=pl.sess||{},L=shootItems(pl),n=L.length,done=L.filter(i=>(i.sh||{}).st).length,arrange=S.shootMode==='arrange',cur=L.find(i=>!(i.sh||{}).st);
+ const ref=i=>{const s=i.sh||{};if(s.st==='replaced'&&(s.ref||s.refImg))return `<div class="sh-ref new"><small>الريفرنس الجديد</small>${s.ref?`<a href="${esc(/^https?:/.test(s.ref)?s.ref:'https://'+s.ref)}" target="_blank" rel="noopener" dir="ltr">${esc(s.ref.slice(0,60))}</a>`:''}${s.refImg?`<img src="${s.refImg}" alt="">`:''}</div>`;return (i.ref||i.refImg)?`<div class="sh-ref">${refHtml(Object.assign({},i,{taskId:null}))}</div>`:''};
+ return `<div class="shoot-top"><button class="btn ghost sm" data-act="shootBack">${IC.back} رجوع</button><div class="st-t">${plogo(p)}<div><b>تصوير ${esc(p.name)}</b><small>${ss.start?'بدأ '+fmtTime(ss.start.slice(11,16))+(ss.loc?' · '+esc(ss.loc):''):'لسه ما بدأش'} · ${n} بند</small></div></div>
+  <div class="st-prog"><b class="num">${done}<small> من ${n}</small></b><div class="sc-bar lv-g" style="max-width:none"><i style="width:${n?done/n*100:0}%"></i></div></div>
+  <div class="row" style="gap:6px;flex-wrap:wrap"><div class="seg"><button class="${arrange?'on':''}" data-act="shootMode" data-id="arrange">ترتيب اليوم</button><button class="${!arrange?'on':''}" data-act="shootMode" data-id="run">التصوير</button></div>${arrange?'<button class="btn ghost sm" data-act="shootSortTime">رتّب بالساعة</button>':''}<button class="btn primary sm" data-act="shootEnd" style="margin-inline-start:auto">🏁 إنهاء الشوت</button></div></div>
+ ${arrange?`<p class="muted" style="margin:10px 0">حط ساعة لكل بند واطلع ونزّل بالأسهم بالترتيب اللي هتصوّر بيه النهارده. تقدر ترجع تعدّل الترتيب في أي وقت (لو المطبخ اتأخر مثلًا).</p>`:''}
+ <div class="sh-list">${L.map((i,k)=>{const s=i.sh||{},st=SHS[s.st],v=isVideoType(i.type),isCur=!arrange&&cur&&cur.id===i.id,ed=S.shootEdit===i.id;
+  return `<article class="sh-card${st?' st-'+s.st:''}${isCur?' cur':''}"><div class="sh-h"><span class="sh-n num">${k+1}</span>${arrange?`<input type="time" class="sh-tm" data-change="sht" data-sht="${i.id}" value="${esc(s.t||'')}" aria-label="ساعة التصوير">`:s.t?`<b class="num sh-tm">${fmtTime(s.t)}</b>`:''}<span class="chip">${esc(i.type||'')}</span><span class="sh-who">${v?'🎬 مونتير':'🎨 ديزاينر'}</span>${st?`<span class="chip ${st[1]}">${st[0]}</span>`:''}${arrange?`<span class="sh-mv"><button class="btn ghost sm" data-act="shootMv" data-id="${i.id}" data-k="-1" ${k?'':'disabled'} aria-label="لفوق">↑</button><button class="btn ghost sm" data-act="shootMv" data-id="${i.id}" data-k="1" ${k<n-1?'':'disabled'} aria-label="لتحت">↓</button></span>`:''}</div>
+   <div class="sh-b"><b class="sh-idea" dir="auto">${esc(i.idea||'—')}</b>${i.caption?`<details><summary>الكابشن / الشرح</summary><div dir="auto" class="cap-tx">${esc(i.caption)}</div></details>`:''}${ref(i)}${s.note?`<div class="sh-note"><small>${st?st[0]:'ملاحظة'}${s.by?' · '+esc(U(s.by).name):''}</small><div dir="auto">${esc(s.note)}</div></div>`:''}</div>
+   ${arrange?'':ed?`<div class="sh-ed"><label>${S.shootEditK==='replaced'?'الريفرنس الجديد وإيه اللي اتغيّر':S.shootEditK==='changed'?'إيه اللي اتعدّل في الفيديو / الصورة':'إيه اللي ناقص'}</label><textarea id="sh-note" rows="3" dir="auto" placeholder="${S.shootEditK==='missing'?'مثلًا: ناقص لقطة الكلوز على الطبق':S.shootEditK==='changed'?'مثلًا: اتصور بالليل بدل النهار، والباريستا بدل الشيف':'مثلًا: بدل الريفرنس ده عملنا لقطة من فوق'}">${esc(s.st===S.shootEditK?s.note||'':'')}</textarea>${S.shootEditK==='replaced'?`<input id="sh-ref" type="url" dir="ltr" placeholder="لينك الريفرنس الجديد (اختياري)" value="${esc(s.ref||'')}"><label class="btn ghost sm" style="justify-self:start">📷 صورة الريفرنس الجديد<input type="file" accept="image/*" data-shimg="${i.id}" hidden></label>${S.shootImg?`<img class="sh-prev" src="${S.shootImg}" alt="">`:''}`:''}<div class="row" style="gap:6px"><button class="btn primary sm" data-act="shootSave" data-id="${i.id}">احفظ</button><button class="btn ghost sm" data-act="shootCancel">إلغاء</button></div></div>`
+   :`<div class="sh-a"><button class="btn sm ${s.st==='done'?'okb':'primary'}" data-act="shootSet" data-id="${i.id}" data-k="done">✓ تم التنفيذ</button><button class="btn ghost sm" data-act="shootSet" data-id="${i.id}" data-k="missing">ناقص</button><button class="btn ghost sm" data-act="shootSet" data-id="${i.id}" data-k="changed">اتعدّل</button><button class="btn ghost sm" data-act="shootSet" data-id="${i.id}" data-k="replaced">اتغيّر الريفرنس</button>${s.st?`<button class="btn ghost sm" data-act="shootSet" data-id="${i.id}" data-k="reset">رجّعه</button>`:''}</div>`}</article>`}).join('')}</div>`};
+function shootAct(a,b){const u=me(),sp=shootPlan();const id=b&&b.dataset.id;
+ if(a==='shootStart'){const p=P(id);if(!p||!canShoot(u))return;const c=planCyc(p),pl=getPlan(p,c.s,false);if(!pl||!(pl.items||[]).length){toast('الخطة فاضية');return}
+  S.shootPid=p.id;S.shootStart=c.s;pl.sess=pl.sess||{};if(!pl.sess.start||pl.sess.end){pl.sess={start:nowStamp(),by:u.id,loc:pl.location||p.location||''};S.shootMode='arrange';if(!(pl.items||[]).some(i=>(i.sh||{}).o!=null))shootRenumber(pl);log(`بدأ تصوير ${p.name}`,p.id);notify(['ahmed','fatma'].filter(k=>k!==u.id),`📸 ${u.name} بدأ تصوير ${p.name}`,{t:'view',id:'shoot'})}else S.shootMode=S.shootMode||'run';
+  S.view='shoot';saveLocal();commit();return}
+ if(!sp)return;const{p,pl}=sp,it=id?(pl.items||[]).find(x=>x.id===id):null;
+ if(a==='shootBack'){S.view='project';S.pid=p.id;S.ptab='plan';render();return}
+ if(a==='shootMode'){S.shootMode=id;render();return}
+ if(a==='shootMv'&&it){const L=shootItems(pl),i=L.indexOf(it),j=i+(+b.dataset.k);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];L.forEach((x,k)=>x.sh=Object.assign({},x.sh||{},{o:k}));commit();return}
+ if(a==='shootSortTime'){const L=shootItems(pl).slice().sort((x,y)=>((x.sh||{}).t||'99').localeCompare((y.sh||{}).t||'99'));L.forEach((x,k)=>x.sh=Object.assign({},x.sh||{},{o:k}));commit('اترتّب بالساعة');return}
+ if(a==='shootSet'&&it){const k=b.dataset.k;if(k==='reset'){it.sh=Object.assign({},it.sh||{},{st:null,note:'',ref:'',refImg:null,at:null,by:null});commit();return}
+  if(k==='done'){it.sh=Object.assign({},it.sh||{},{st:'done',at:nowStamp(),by:u.id});commit('✓');return}
+  S.shootEdit=it.id;S.shootEditK=k;S.shootImg=(it.sh||{}).st==='replaced'?(it.sh||{}).refImg:null;render();const ta=document.getElementById('sh-note');if(ta)ta.focus();return}
+ if(a==='shootCancel'){S.shootEdit=null;S.shootImg=null;render();return}
+ if(a==='shootSave'&&it){const note=(val('sh-note')||'').trim(),k=S.shootEditK;if(!note&&k!=='replaced'){toast('اكتب التفاصيل');return}
+  const ref=k==='replaced'?(val('sh-ref')||'').trim():'';if(k==='replaced'&&!note&&!ref&&!S.shootImg){toast('حط الريفرنس الجديد أو اكتب إيه اللي اتغيّر');return}
+  it.sh=Object.assign({},it.sh||{},{st:k,note,ref,refImg:k==='replaced'?S.shootImg:null,at:nowStamp(),by:u.id});S.shootEdit=null;S.shootImg=null;commit('اتسجّل');return}
+ if(a==='shootEnd'){const L=shootItems(pl),shot=L.filter(i=>(i.sh||{}).st),left=L.filter(i=>!(i.sh||{}).st);
+  if(!shot.length){toast('لسه ما اتعلّمش على أي بند');return}
+  if(!confirm(`إنهاء الشوت؟\n${shot.length} بند اتصوّر${left.length?' · '+left.length+' ما اتصوّرش':''}\nالصور هتروح للديزاينر والفيديوهات للمونتير بالملاحظات على طول.`))return;
+  shootFinish(u,p,pl,shot,left);return}}
+function shootFinish(u,p,pl,shot,left){const per={},lines={};let made=0,upd=0;
+ const noteOf=i=>{const s=i.sh||{};return ['📸 من يوم التصوير ('+fmtDay(TODAY)+'):',s.st==='done'?'✓ اتصوّر زي الريفرنس.':s.st==='missing'?'⚠ ناقص: '+s.note:s.st==='changed'?'✎ اتعدّل: '+s.note:'↻ الريفرنس اتغيّر'+(s.note?': '+s.note:''),s.st==='replaced'&&s.ref?'الريفرنس الجديد: '+s.ref:''].filter(Boolean).join('\n')};
+ shot.forEach(i=>{const who=i.who&&i.who!=='client'?i.who:(isVideoType(i.type)?'editor':'designer'),s=i.sh||{};
+  const refs=[];if(s.st==='replaced'&&s.ref)refs.push({url:/^https?:/.test(s.ref)?s.ref:'https://'+s.ref,label:'الريفرنس الجديد (من التصوير)'});
+  let t=i.taskId?T(i.taskId):null;
+  if(t){t.brief=[t.brief,noteOf(i)].filter(Boolean).join('\n\n');t.refs=(t.refs||[]).concat(refs);if(s.st==='replaced'&&s.refImg)t.shootRefImg=s.refImg;upd++}
+  else{let due=addDays(i.date,-2);if(due<TODAY)due=TODAY;t={id:newId(),pid:p.id,list:'تصوير '+fmtDay(TODAY),title:i.idea||((isVideoType(i.type)?'ريل':'تصميم')+' '+p.name),brief:[i.caption,noteOf(i),'المنصة: '+(i.platform||defPlat(i.type))].filter(Boolean).join('\n\n'),kind:'content',type:i.type,assignee:who,reviewer:'ahmed',due,time:'18:00',priority:'normal',refs:[].concat(i.ref&&/https?:\/\//.test(i.ref)&&s.st!=='replaced'?[{url:(i.ref.match(/https?:\/\/\S+/)||[])[0],label:'الريفرنس'}]:[],refs),link:i.mat||'',postLink:'',revisions:0,comments:[],status:'new',planDate:i.date,planTime:i.time||'18:00'};S.tasks.push(t);i.taskId=t.id;made++}
+  per[t.assignee]=(per[t.assignee]||0)+1;(lines[t.assignee]=lines[t.assignee]||[]).push(`• ${i.idea||t.title}${s.st&&s.st!=='done'?' ('+SHS[s.st][0]+')':''}`)});
+ Object.entries(per).forEach(([w,k])=>{if(UID(w))notify(w,`🎬 خلص تصوير ${p.name}: نزلك ${k} ${w==='editor'?'فيديو':'تصميم'} بالملاحظات\n${lines[w].slice(0,8).join('\n')}`,null)});
+ pl.sess=Object.assign({},pl.sess||{},{end:nowStamp(),endBy:u.id,shot:shot.length,left:left.length});
+ if(pl.status!=='approved'&&made){pl.status='approved';pl.approvedBy=u.id;pl.approvedAt=TODAY}
+ notify(['ahmed','fatma'].filter(k=>k!==u.id),`🏁 خلص تصوير ${p.name}: ${shot.length} اتصوّر${left.length?' · '+left.length+' ما اتصوّرش':''} · راح ${per.designer||0} للديزاينر و${per.editor||0} للمونتير`,null);
+ log(`أنهى تصوير ${p.name}: ${shot.length} بند (${made} تاسك جديد${upd?'، '+upd+' اتحدّث':''})`,p.id);
+ S.view='project';S.pid=p.id;S.ptab='plan';S.shootPid=null;commit(`خلص الشوت ✓ · الديزاينر ${per.designer||0} · المونتير ${per.editor||0}`)}
+function shootBanner(u){if(!canShoot(u))return'';const live=[];Object.values(S.plans||{}).forEach(pl=>{const s=pl.sess||{};if(s.start&&!s.end&&s.start.slice(0,10)>=addDays(TODAY,-1))live.push(pl)});
+ return live.map(pl=>{const p=P(pl.pid);return p?`<button class="shoot-live" data-act="shootStart" data-id="${p.id}">📸 تصوير ${esc(p.name)} شغال · كمّل ←</button>`:''}).join('')}
 
 /* ---------- Ahmed's dashboard + content gallery (previews) ---------- */
 const driveId=u=>{const m=String(u||'').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);return m?m[1]:null};
@@ -2630,6 +2702,8 @@ document.addEventListener('click',e=>{
   case'reset':{const keep=S.user;S=seed();S.user=keep;modal=null;commit('رجعت البيانات الأساسية زي الأول');break}
   case'open':open('task',{id});break;
   case'media':modal={kind:'media',id};renderModal();break;
+  case'shootStart':case'shootBack':case'shootMode':case'shootMv':case'shootSortTime':case'shootSet':case'shootCancel':case'shootSave':case'shootEnd':shootAct(a,b);break;
+  case'shooterTg':{if(!isAdmin(me()))break;const x=U(id);S.policy.shooters=S.policy.shooters||[];const on=S.policy.shooters.includes(id);S.policy.shooters=on?S.policy.shooters.filter(k=>k!==id):S.policy.shooters.concat([id]);if(!on)x.canPlan=true;commit(on?'اتشالت صلاحية التصوير':'بقى يقدر يدير يوم التصوير');break}
   case'ptasks':modal={kind:'ptasks',id};renderModal();break;
   case'dpk':S.dpk=id;render();break;
   case'gType':S.gType=id;render();break;
@@ -2707,6 +2781,7 @@ document.addEventListener('change',e=>{
  if(c==='slFrom'||c==='slTo'){const r=slRange();S.slFrom=c==='slFrom'?s.value:r[0];S.slTo=c==='slTo'?s.value:r[1];S.slRange='custom';saveLocal();render()}
  if(c==='gP'){S.gP=s.value;render()}
  if(c==='gFrom'||c==='gTo'){S[c]=s.value;render()}
+ if(s.dataset.sht){const sp=shootPlan();const it=sp&&(sp.pl.items||[]).find(x=>x.id===s.dataset.sht);if(it){it.sh=Object.assign({},it.sh||{},{t:s.value});save()}return}
  if(c==='ycP'){S.ycP=s.value;saveLocal();render()}
  if(c==='schedMode'){document.getElementById('s-week').hidden=s.value!=='weekly';document.getElementById('s-dates').hidden=s.value!=='dates'}
 });
@@ -2784,6 +2859,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;r
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;
  if(el.dataset.ccf){const pl=(S.plans||{})[el.dataset.plk];if(pl){pl[el.dataset.ccf]=el.value;save();renderModal()}return}
  if(el.dataset.refimg){const pl=(S.plans||{})[el.dataset.plk],it=pl&&pl.items.find(x=>x.id===el.dataset.refimg),fl=el.files&&el.files[0];if(it&&fl)shrink(fl).then(d=>{if(d){it.refImg=d;commit('اتحطت')}});return}
+ if(el.dataset.shimg){const fl=el.files&&el.files[0];if(fl)shrink(fl).then(d=>{if(d){S.shootImg=d;render()}});return}
  if(el.dataset.dup){const tk=T(el.dataset.dup),fl=el.files&&el.files[0];el.value='';if(tk&&fl)driveUpload(tk,fl);return}
  if(el.dataset.plogo){const p=P(el.dataset.plogo),fl=el.files&&el.files[0];if(p&&fl&&isBoss(me()))shrink(fl).then(d=>{if(!d)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,240,240);const sq=Math.abs(im.width-im.height)/Math.max(im.width,im.height)<0.08,k=sq?Math.max(240/im.width,240/im.height):Math.min(240/im.width,240/im.height)*0.84,w=im.width*k,h=im.height*k;g.imageSmoothingQuality='high';g.drawImage(im,(240-w)/2,(240-h)/2,w,h);p.logo=c.toDataURL('image/jpeg',.9);commit('اتحط اللوجو')};im.src=d});return}
  if(el.dataset.lf){const l=(S.leads||[]).find(x=>x.id===el.dataset.lf);if(l&&isBoss(me())){l.fs=el.value;commit('اتحدّث')}return}
