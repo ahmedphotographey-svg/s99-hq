@@ -1472,7 +1472,7 @@ const cmtList=arr=>`<div class="cmts">${arr.map(c=>`<div class="cmt">${av(c.by)}
 const VIEWS={};
 VIEWS.home=u=>{
  if(isAdmin(u))return shootBanner(u)+adminHome(u);
- let html=shootBanner(u);
+ let html=shootBanner(u);{const nf=S.tasks.filter(t=>t.assignee===u.id&&needsFinal(t));if(nf.length)html+=`<div class="banner ${nowHM()>=FIN_AT?'bad':'info'}"><span>${nowHM()>=FIN_AT?'⏰ لسه ما رفعتش لينك الدرايف':'✓ اتعتمدلك'} ${nf.length} تصميم: ${nf.slice(0,4).map(t=>esc(t.title)).join('، ')}${nf.length>4?'…':''}</span><button class="btn primary sm" data-act="nav" data-id="mine">حط اللينكات</button></div>`}
  if(noAtt(u))html+=shootHome(u);
  if(u.schedule&&!noAtt(u)){
   const a=dayAtt(u,TODAY),s=u.schedule;
@@ -1641,7 +1641,7 @@ VIEWS.mine=u=>{
  if(pend.length)html+=`<div class="banner info"><span>عندك ${pend.length} تاسك بكرة مستني تأكيد استلامك.</span><button class="btn primary sm" data-act="acceptAll">استلمت الكل</button></div>`;
  const sec=(t,arr,cls)=>arr.length?`<section class="tlist ${cls||''}"><div class="tl-h"><h3>${t}</h3><span class="num muted">${arr.length}</span></div>${arr.map(x=>taskRow(x,{project:true,who:false})).join('')}</section>`:'';
  if(rv.length)html+=`<section class="tlist rvq"><div class="tl-h"><h3>مستني مراجعتك</h3><span class="num muted">${rv.length}</span></div>${rv.map(x=>taskRow(x,{project:true})).join('')}</section>`;
- html+=sec('✓ اتعتمد · ارفع على الدرايف وحط اللينك',g.fin,'finl')+sec('متأخر',g.late,'latel')+sec('النهارده',g.today)+sec('الجاي',g.next);
+ html+=(nowHM()>=FIN_AT&&g.fin.length?sec('⏰ لسه ما رفعتش اللينك هنا · قبل ما يومك يخلص',g.fin,'latel'):sec('✓ اتعتمد · ارفع على الدرايف وحط اللينك',g.fin,'finl'))+sec('متأخر',g.late,'latel')+sec('النهارده',g.today)+sec('الجاي',g.next);
  if(!g.fin.length&&!g.late.length&&!g.today.length&&!g.next.length&&!rv.length)html+=emptyBox('مفيش حاجة عليك دلوقتي.');
  if(g.done.length)html+=`<details class="done-d"><summary>اللي خلص (${g.done.length})</summary>${g.done.map(x=>taskRow(x,{project:true,who:false})).join('')}</details>`;
  return html;
@@ -1887,6 +1887,11 @@ const wkStart=d=>{const x=toDate(d);x.setDate(x.getDate()-((x.getDay()+1)%7));re
 const leadsOf=(uid,day)=>(S.leads||[]).filter(l=>l.by===uid&&(!day||l.day===day));
 const pendingOf=uid=>(S.leads||[]).filter(l=>l.by===uid&&l.status!=='number'&&!l.out);
 const lk=l=>l.link?`<a dir="auto" href="${esc(/^https?:/.test(l.link)?l.link:'https://'+l.link)}" target="_blank" rel="noopener">${esc(l.name||l.link)}</a>`:`<span dir="auto">${esc(l.name)}</span>`;
+const FIN_AT='18:30';
+function finChecks(u){if(!isBoss(u)||nowHM()<FIN_AT||((S.policy||{}).finRem||'')===TODAY)return;const L=S.tasks.filter(needsFinal);S.policy.finRem=TODAY;
+ const by={};L.forEach(t=>{(by[t.assignee]=by[t.assignee]||[]).push(t)});
+ Object.entries(by).forEach(([w,ts])=>{if(!(U(w)&&U(w).active))return;notify(w,`⏰ لسه ما رفعتش لينك الدرايف هنا:\n${ts.slice(0,12).map(t=>`• ${t.title} (${P(t.pid).name})`).join('\n')}${ts.length>12?`\nو${ts.length-12} كمان`:''}\nارفع الفايل النهائي وحط اللينك قبل ما يومك يخلص.`,{t:'view',id:'mine'})});
+ if(L.length)log(`تذكير ${FIN_AT}: ${L.length} تصميم معتمد من غير لينك درايف`,null);save()}
 function salesChecks(u){
  if(isBoss(u)&&S.salesDig!==TODAY&&S.liveFrom&&YDAY>=S.liveFrom){S.salesDig=TODAY;
   const mods=salesOff(YDAY)?[]:active().filter(inSales).filter(x=>x.schedule&&isScheduled(x,YDAY)&&!offOf(x.id,YDAY));
@@ -2741,7 +2746,7 @@ function renderInner2(va){
  if(!VIEWS[S.view]||(S.view==='team'&&!isAdmin(u))||((S.view==='activity'||S.view==='desk'||S.view==='score'||S.view==='sched')&&!seesAll(u))||(S.view==='score'&&!SCORE_ON)||(S.view==='contentcal'&&!(seesAll(u)||u.canPlan)))S.view='home';
  if(!modal&&!va){const dm=(S.directs||[]).find(d=>d.to===u.id&&!d.readAt);if(dm)modal={kind:'dmShow',id:dm.id}}
  if((S.view==='sales'&&!(inSales(u)||isBoss(u)))||(S.view==='pages'&&!(isMod(u)||seesAll(u)))||(S.view==='gallery'&&!seesAll(u)))S.view='home';
- if(!va){if(u.id==='yumna')digest();salesChecks(u)}
+ if(!va){if(u.id==='yumna')digest();salesChecks(u);finChecks(u)}
  app.innerHTML=`<div class="shell">${sidebar(u)}<main class="main">${va?`<div class="viewas">👁 بتشوف السيستم زي ما <b>${esc(u.name)}</b> شايفه (${esc(u.title||u.role)}). ده عرض بس، أي حاجة تعملها هنا ما بتتحفظش.<button class="btn primary sm" data-act="viewAsExit">رجوع لحسابي</button></div>`:''}${topbar(u)}<div class="page">${VIEWS[S.view](u)}</div></main>${bottomNav(u)}</div>`;
  const st=document.getElementById('stream');if(st)st.scrollTop=st.scrollHeight;
  renderModal();paintTrack();
