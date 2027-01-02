@@ -1099,18 +1099,19 @@ function addComment(arr,text){arr.push({by:S.user,text,at:fmtTime(nowHM())})}
 /* ---------- attendance engine ---------- */
 const offOf=(id,d)=>((S.offs||{})[id]||{})[d]||null;
 const isScheduled=(u,d)=>!offOf(u.id,d)&&isScheduledRaw(u.schedule,d);
+const hiddenGrace=()=>{const v=(S.policy||{}).hiddenGrace;return v==null||v===''?60:Math.max(0,+v||0)};
 function dayAtt(u,d){
  const s=u.schedule;if(!s||noAtt(u))return{state:'none'};
  {const o=offOf(u.id,d);if(o&&!(S.att[u.id]||{})[d])return{state:'off',off:o}}
  const rec=(S.att[u.id]||{})[d],sched=isScheduled(u,d),pol=S.policy;
  if(!rec){if(!sched)return{state:'off'};if(S.liveFrom&&d<S.liveFrom)return{state:'off'};if(d<TODAY)return{state:'absent',ded:pol.absence};if(d===TODAY)return{state:'pending'};return{state:'future'}}
- const late=flexAtt(u)?0:Math.max(0,mins(rec.in)-mins(s.start));
+ const rawLate=flexAtt(u)?0:Math.max(0,mins(rec.in)-mins(s.start)),late=Math.max(0,rawLate-hiddenGrace());
  let ded=0,tier=null;
  if(sched&&late>pol.grace){tier=pol.tiers.find(t=>late>=t.from&&late<t.to)||pol.tiers.at(-1);ded=tier.days}
  let madeUp=false;
  if(ded&&s.makeUp&&rec.out&&mins(rec.out)>=mins(s.end)+late){madeUp=true;ded=0}
  const noOut=!rec.out&&d<TODAY;
- return{state:!sched?'extra':late>pol.grace?'late':'ok',rec,late,ded,madeUp,noOut};
+ return{state:!sched?'extra':late>pol.grace?'late':'ok',rec,late,rawLate,ded,madeUp,noOut};
 }
 function monthSummary(u,ym){
  const ds=monthDates(ym),upto=ds.filter(d=>d<=TODAY);
@@ -1129,7 +1130,7 @@ function clockIn(uid){
  const a=dayAtt(u,TODAY);
  log('سجّل حضور '+fmtTime(nowHM()),null);
  if(a.state==='off')return'اتسجّل حضورك '+fmtTime(nowHM())+' (يوم إضافي)';
- return'اتسجّل حضورك '+fmtTime(nowHM())+(a.late>S.policy.grace?` · متأخر ${fmtDur(a.late)}`:a.late>0?` · متأخر ${fmtDur(a.late)} (في السماح)`:' · في المعاد');
+ return'اتسجّل حضورك '+fmtTime(nowHM())+(a.rawLate>S.policy.grace?` · متأخر ${fmtDur(a.rawLate)}`:a.rawLate>0?` · متأخر ${fmtDur(a.rawLate)} (في السماح)`:' · في المعاد');
 }
 
 /* ---------- active-time tracker ---------- */
@@ -1308,7 +1309,7 @@ VIEWS.home=u=>{
   else if(a.state==='pending'&&flexAtt(u))body=`<div class="ci-state">شغلك من البيت، ومتاحة من ${fmtTime(s.start)} لـ ${fmtTime(s.end)}. أول ما تبدئي شغل دوسي هنا، والعدّاد يحسب ساعات شغلك.</div><button class="btn primary big" data-act="clockIn">بدأت شغل</button>`;
   else if(a.state==='pending')body=`<div class="ci-state">ميعاد شيفتك ${fmtTime(s.start)}. أول ما تبدأ دوس هنا، والعدّاد يبدأ يحسب ${fmtDur(targetSecs(u)/60)} شغل.${mins(nowHM())>mins(s.start)+S.policy.grace?` <span class="warnt">عدّى السماح بـ${fmtDur(mins(nowHM())-mins(s.start)-S.policy.grace)}</span>`:''}</div><button class="btn primary big" data-act="clockIn">ابدأ الشيفت</button>`;
   else if(a.rec&&!a.rec.out&&onBreak(u.id)){const ob=onBreak(u.id);body=`<div class="brk-now"><span class="brk-ic">☕</span><div><b>في ${brkName(ob.type)}</b> من ${fmtTime(hmOf(new Date(ob.start).getHours()*60+new Date(ob.start).getMinutes()))}<div class="brk-left num" data-brkleft>…</div></div></div><button class="btn primary big" data-act="breakEnd">رجعت من ${brkName(ob.type)}</button>`}
-  else if(a.rec&&!a.rec.out)body=`<div class="ci-state">حاضر من <b>${fmtTime(a.rec.in)}</b> ${a.late>S.policy.grace?`<span class="chip warn">متأخر ${fmtDur(a.late)}${a.ded?` · خصم ${a.ded} يوم`:''}</span>`:'<span class="chip ok">في المعاد</span>'} · الانصراف ${fmtTime(s.end)}${s.makeUp&&a.late>S.policy.grace?` · لو قعدت لحد ${fmtTime(hmOf(mins(s.end)+a.late))} الخصم يتلغي`:''}</div><div class="row clk-btns"><button class="btn big" data-act="breakAsk">بريك</button><button class="btn big" data-act="clockOut">سجّل انصراف</button></div><div class="muted" style="font-size:13px">البريك النهارده: ${Math.round(breakTotal(u.id,TODAY))}د من ${breakAllow()}د${breakOver(u.id,TODAY)>0?` · <span class="warnt">زيادة ${Math.round(breakOver(u.id,TODAY))}د</span>`:''}</div>`;
+  else if(a.rec&&!a.rec.out)body=`<div class="ci-state">حاضر من <b>${fmtTime(a.rec.in)}</b> ${a.rawLate>S.policy.grace?`<span class="chip warn">متأخر ${fmtDur(a.rawLate)}${a.ded?` · خصم ${a.ded} يوم`:''}</span>`:'<span class="chip ok">في المعاد</span>'} · الانصراف ${fmtTime(s.end)}${s.makeUp&&a.late>S.policy.grace?` · لو قعدت لحد ${fmtTime(hmOf(mins(s.end)+a.late))} الخصم يتلغي`:''}</div><div class="row clk-btns"><button class="btn big" data-act="breakAsk">بريك</button><button class="btn big" data-act="clockOut">سجّل انصراف</button></div><div class="muted" style="font-size:13px">البريك النهارده: ${Math.round(breakTotal(u.id,TODAY))}د من ${breakAllow()}د${breakOver(u.id,TODAY)>0?` · <span class="warnt">زيادة ${Math.round(breakOver(u.id,TODAY))}د</span>`:''}</div>`;
   else if(a.rec)body=`<div class="ci-state">حضرت ${fmtTime(a.rec.in)} وانصرفت ${fmtTime(a.rec.out)}. يومك خلص، شكراً.</div>`;
   const trk=a.rec?`<div class="trk" data-trackchip><div class="trk-h"><span>وقت الشغل الفعلي</span><b class="num"><span data-track>${fmtDur(activeSecs(u.id,TODAY)/60)}</span> من ${fmtDur(targetSecs(u)/60)}</b><span class="trk-st"><span class="dot"></span><span data-trackstate>${a.rec.out?'التايمر مش شغال':'شغال'}</span></span></div><div class="bar"><i data-trackbar style="width:${Math.min(100,activeSecs(u.id,TODAY)/targetSecs(u)*100)}%"></i></div><div class="muted" style="font-size:12.5px">بيعدّ من وقت ما سجّلت حضور لحد ما تسجّل انصراف، حتى لو قفلت السيستم أو كنت شغال في برنامج تاني. البريك بس هو اللي بيتشال.</div></div>`:'';
   html+=`<section class="clock ${a.state==='pending'?'pending':''}"><div class="clock-h">${IC.att}<span>${s.type==='office'?'حضور المكتب':'حضور أونلاين'} · ${DOW[dow(TODAY)]}</span><span class="clock-now num" data-clock>${fmtTime(nowHM())}</span></div>${body}${trk}</section>`;
@@ -1916,7 +1917,7 @@ function myAtt(u,ym){
 }
 function brkCell(x,d){const L=breaksOf(x.id,d);if(!L.length)return'—';const t=breakTotal(x.id,d),o=breakOver(x.id,d),live=onBreak(x.id)&&d===TODAY;return `<span class="chip ${o>0?'warn':''}" title="${esc(L.map(b=>brkName(b.type)+' '+Math.round(brkMins(b))+'د').join('، '))}">${live?'☕ ':''}${Math.round(t)}د${o>0?' · +'+Math.round(o):''}</span>`}
 function activeChip(x,d){const s=activeSecs(x.id,d),tg=targetSecs(x),pct=s/tg;const live=x.id===S.user&&d===TODAY;return `<span class="chip ${pct>=0.9?'ok':pct>=0.6?'':'warn'}">${live?'<span data-track>':''}${fmtDur(s/60)}${live?'</span>':''} · ${Math.round(pct*100)}%</span>`}
-function stateChip(a){switch(a.state){case'ok':return'<span class="chip ok">في المعاد</span>';case'late':return a.madeUp?`<span class="chip">متأخر ${fmtDur(a.late)} · عوّض</span>`:`<span class="chip warn">متأخر ${fmtDur(a.late)}</span>`;case'absent':return'<span class="chip bad">غياب</span>';case'pending':return'<span class="chip mut">لسه ماسجّلش</span>';case'extra':return'<span class="chip">يوم إضافي</span>';default:return'<span class="chip mut">إجازة</span>'}}
+function stateChip(a){switch(a.state){case'ok':return a.rawLate>((S.policy||{}).grace||0)&&!isAdmin(me())?`<span class="chip warn">متأخر ${fmtDur(a.rawLate)}</span>`:'<span class="chip ok">في المعاد</span>';case'late':return a.madeUp?`<span class="chip">متأخر ${fmtDur(a.late)} · عوّض</span>`:`<span class="chip warn">متأخر ${fmtDur(a.late)}</span>`;case'absent':return'<span class="chip bad">غياب</span>';case'pending':return'<span class="chip mut">لسه ماسجّلش</span>';case'extra':return'<span class="chip">يوم إضافي</span>';default:return'<span class="chip mut">إجازة</span>'}}
 function teamAtt(u,ym){
  const ppl=active().filter(x=>x.schedule&&!noAtt(x));const adm=isAdmin(u);
  const rows=ppl.map(x=>{const r=monthSummary(x,ym),a=dayAtt(x,TODAY);
@@ -1931,7 +1932,7 @@ function dedList(u,ym,only){const L=(S.deds||[]).filter(x=>x.day.slice(0,7)===ym
 function policyBox(u){
  const p=S.policy;
  return `<section class="panel"><h3>لايحة الحضور ${isAdmin(u)?'<button class="btn ghost sm" data-act="editPolicy" style="margin-inline-start:auto">تعديل اللايحة</button>':''}</h3><div class="rules1">
- <div class="rl"><span>سماح التأخير</span><b class="num">${p.grace} دقيقة</b></div>
+ <div class="rl"><span>سماح التأخير</span><b class="num">${p.grace} دقيقة</b></div>${isAdmin(u)?`<div class="rl"><span>🔒 وقت زيادة مخفي (انت بس اللي شايفه)</span><b class="num">التأخير بيبدأ يتحسب بعد ${fmtDur(hiddenGrace())} من الميعاد الرسمي</b></div>`:''}
  ${p.tiers.map(t=>`<div class="rl"><span>تأخير من ${fmtDur(t.from)} ${t.to>=1440?'وأكتر':'لـ '+fmtDur(t.to)}</span><b class="num">خصم ${t.days} يوم</b></div>`).join('')}
  <div class="rl"><span>غياب من غير إذن</span><b class="num">خصم ${p.absence} يوم</b></div>
  <div class="rl"><span>اليومية</span><b>${p.divisor==='30'?'المرتب ÷ 30':'المرتب ÷ أيام شغله في الشهر'}</b></div>
@@ -2039,7 +2040,7 @@ function fixDayModal(){
 }
 function policyModal(){
  const p=S.policy;
- return sheet('تعديل لايحة الحضور',`<div class="fgrid"><div><label for="p-grace">السماح (دقايق)</label><input id="p-grace" type="number" min="0" value="${p.grace}"></div><div><label for="p-abs">خصم الغياب (أيام)</label><input id="p-abs" type="number" min="0" step="0.25" value="${p.absence}"></div>${p.tiers.map((t,i)=>`<div><label for="p-t${i}">تأخير من ${fmtDur(t.from)} ${t.to>=1440?'وأكتر':'لـ '+fmtDur(t.to)} (أيام خصم)</label><input id="p-t${i}" type="number" min="0" step="0.25" value="${t.days}"></div>`).join('')}${p.breaks.map((b,i)=>`<div><label for="p-bn${i}">بريك ${i+1}: الاسم والدقايق</label><div class="row"><input id="p-bn${i}" type="text" value="${esc(b.name)}" style="flex:2"><input id="p-bm${i}" type="number" min="0" value="${b.mins}" style="flex:1;min-width:70px"></div></div>`).join('')}<div class="full"><label class="inl"><input type="checkbox" id="p-bin" ${p.breakInside?'checked':''}> البريك من ضمن ساعات الشيفت (العدّاد المطلوب = الشيفت ناقص البريك)</label></div><div class="full"><label for="p-div">اليومية</label><select id="p-div"><option value="30" ${p.divisor==='30'?'selected':''}>المرتب ÷ 30</option><option value="sched" ${p.divisor==='sched'?'selected':''}>المرتب ÷ أيام شغله في الشهر</option></select></div></div><p class="muted" style="margin:0;font-size:12.5px">راجع النسب مع المحاسب: قانون العمل حاطط حد أقصى للخصم في الشهر.</p><button class="btn primary" type="submit">احفظ</button>`,'policy');
+ return sheet('تعديل لايحة الحضور',`<div class="fgrid"><div><label for="p-hid">🔒 وقت زيادة مخفي قبل ما التأخير يتحسب (دقايق)</label><input id="p-hid" type="number" min="0" step="5" value="${hiddenGrace()}"></div><div><label for="p-grace">السماح (دقايق)</label><input id="p-grace" type="number" min="0" value="${p.grace}"></div><div><label for="p-abs">خصم الغياب (أيام)</label><input id="p-abs" type="number" min="0" step="0.25" value="${p.absence}"></div>${p.tiers.map((t,i)=>`<div><label for="p-t${i}">تأخير من ${fmtDur(t.from)} ${t.to>=1440?'وأكتر':'لـ '+fmtDur(t.to)} (أيام خصم)</label><input id="p-t${i}" type="number" min="0" step="0.25" value="${t.days}"></div>`).join('')}${p.breaks.map((b,i)=>`<div><label for="p-bn${i}">بريك ${i+1}: الاسم والدقايق</label><div class="row"><input id="p-bn${i}" type="text" value="${esc(b.name)}" style="flex:2"><input id="p-bm${i}" type="number" min="0" value="${b.mins}" style="flex:1;min-width:70px"></div></div>`).join('')}<div class="full"><label class="inl"><input type="checkbox" id="p-bin" ${p.breakInside?'checked':''}> البريك من ضمن ساعات الشيفت (العدّاد المطلوب = الشيفت ناقص البريك)</label></div><div class="full"><label for="p-div">اليومية</label><select id="p-div"><option value="30" ${p.divisor==='30'?'selected':''}>المرتب ÷ 30</option><option value="sched" ${p.divisor==='sched'?'selected':''}>المرتب ÷ أيام شغله في الشهر</option></select></div></div><p class="muted" style="margin:0;font-size:12.5px">راجع النسب مع المحاسب: قانون العمل حاطط حد أقصى للخصم في الشهر.</p><button class="btn primary" type="submit">احفظ</button>`,'policy');
 }
 function membersModal(){
  const p=P(S.pid);
@@ -2354,7 +2355,7 @@ document.addEventListener('submit',e=>{
   case'fixday':{const x=U(modal.id),d=modal.day;S.att[x.id]=S.att[x.id]||{};const ex=document.getElementById('f-ex').checked,why=val('f-why');
    if(ex){const s=x.schedule;S.att[x.id][d]={in:s.start,out:s.end,summary:'إذن: '+why}}else{const i=val('f-in'),o=val('f-out');if(!i){delete S.att[x.id][d]}else S.att[x.id][d]={in:i,out:o||null,summary:'تعديل: '+why}}
    log(`عدّل حضور ${x.name} يوم ${fmtDay(d)}: ${why}`,'hq');notify(x.id,`حضورك يوم ${fmtDay(d)} اتعدّل: ${why}`);modal={kind:'dayLog',id:x.id};commit('اتعدّل');break}
-  case'policy':{const p=S.policy;p.grace=+val('p-grace');p.absence=+val('p-abs');p.tiers.forEach((t,i)=>t.days=+val('p-t'+i));p.tiers[0].from=p.grace;p.divisor=val('p-div');p.breaks.forEach((b,i)=>{b.name=val('p-bn'+i)||b.name;b.mins=+val('p-bm'+i)});p.breakInside=document.getElementById('p-bin').checked;done('اللايحة اتحدّثت');break}
+  case'policy':{const p=S.policy;p.hiddenGrace=Math.max(0,+val('p-hid')||0);p.grace=+val('p-grace');p.absence=+val('p-abs');p.tiers.forEach((t,i)=>t.days=+val('p-t'+i));p.tiers[0].from=p.grace;p.divisor=val('p-div');p.breaks.forEach((b,i)=>{b.name=val('p-bn'+i)||b.name;b.mins=+val('p-bm'+i)});p.breakInside=document.getElementById('p-bin').checked;done('اللايحة اتحدّثت');break}
   case'newuser':{const un=val('u-user').toLowerCase();if(S.users.some(x=>x.username.toLowerCase()===un)){document.getElementById('u-err').textContent='اسم المستخدم ده موجود.';return}const role=val('u-role');S.users.push({id:newId(),name:val('u-name'),title:val('u-title'),username:un,pass:val('u-pass'),role,active:true,salary:null,schedule:role==='admin'?null:{type:'office',mode:'weekly',days:[6,0,1,2,3,4],dates:{},start:'12:00',end:'20:00',makeUp:false}});done('الحساب اتعمل');break}
   case'resetpw':{U(modal.id).pass=val('pw-new');done('اتغيرت');break}
  }
